@@ -24,7 +24,7 @@ const BACKEND_AI_INSIGHTS_URL = window.BACKEND_AI_INSIGHTS_URL || ""; // set in 
 // (or set window.LOCAL_AI_API_KEY before load / localStorage mj_gemini_key)
 const LOCAL_AI_API_KEY = window.LOCAL_AI_API_KEY
   || (typeof localStorage !== 'undefined' ? (localStorage.getItem('mj_gemini_key') || '') : '')
-  || "AQ.Ab8RN6JV-gGgjbdvOSXCNfElW_JR-60lOeHmyJ9AM7mI4EyeHg"; // PASTE_YOUR_GEMINI_API_KEY_HERE
+  || "AQ.Ab8RN6KE9K_K0CVfP1dKGh2u0oUKGYqmCmtlHbFwNT0ZwnIQiA"; // PASTE_YOUR_GEMINI_API_KEY_HERE
 const LOCAL_AI_PROVIDER = window.LOCAL_AI_PROVIDER || "gemini";
 
 const firebaseConfig = {
