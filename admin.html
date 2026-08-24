@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MyJournal+ | Admin</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="header glass">
+    <div class="logo logo-admin">MyJournal+ Admin</div>
+    <div style="display:flex;align-items:center;gap:0.75rem">
+      <span class="text-muted" id="userName"></span>
+      <button class="btn btn-ghost btn-sm" id="logoutBtn">Sign Out</button>
+    </div>
+  </header>
+
+  <div id="msgBar" class="hidden" style="margin:0.75rem 1rem;padding:0.5rem 1rem;border-radius:0.5rem;background:rgba(139,92,246,0.2);color:#ddd6fe;font-size:0.85rem;display:flex;justify-content:space-between;align-items:center">
+    <span id="msgText"></span>
+    <button onclick="hideMsg()" style="background:none;border:none;color:inherit;cursor:pointer;opacity:0.7">✕</button>
+  </div>
+
+  <div class="layout">
+    <nav class="sidebar">
+      <button class="nav-btn active" data-tab="marketers">Marketers</button>
+      <button class="nav-btn" data-tab="referrals">Referrals</button>
+      <button class="nav-btn" data-tab="commissions">Commissions</button>
+      <button class="nav-btn" data-tab="fraud">Fraud Detection</button>
+      <button class="nav-btn" data-tab="resources">Resources</button>
+      <button class="nav-btn" data-tab="users">All Users</button>
+    </nav>
+
+    <main class="main">
+      <!-- MARKETERS -->
+      <div id="tab-marketers" class="tab-content space-y">
+        <div class="flex-between">
+          <h2 class="section-title" style="margin:0">Marketers (<span id="marketerCount">0</span>)</h2>
+          <input type="text" id="searchMarketer" placeholder="Search name or code…" style="max-width:16rem" />
+        </div>
+        <div id="marketersList"></div>
+      </div>
+
+      <!-- REFERRALS -->
+      <div id="tab-referrals" class="tab-content hidden">
+        <div class="glass-card p-5">
+          <h2 class="section-title">All Referrals (<span id="refCount">0</span>)</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Marketer</th>
+                  <th>Referred Email</th>
+                  <th>Status</th>
+                  <th>Premium</th>
+                  <th>Date</th>
+                </tr>
+              </thead>
+              <tbody id="allReferralsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- COMMISSIONS -->
+      <div id="tab-commissions" class="tab-content hidden">
+        <div class="glass-card p-5">
+          <h2 class="section-title">Commissions</h2>
+          <div id="commissionsList"></div>
+        </div>
+      </div>
+
+      <!-- FRAUD -->
+      <div id="tab-fraud" class="tab-content hidden space-y">
+        <div class="flex-between">
+          <h2 class="section-title" style="margin:0">Fraud Detection</h2>
+          <button class="btn btn-admin" id="scanBtn">Run Full Scan</button>
+        </div>
+        <p class="text-muted text-xs">Detects: self-referrals, duplicate users, rapid registrations, repeated devices. No Cloud Functions.</p>
+        <div id="fraudList"></div>
+      </div>
+
+      <!-- RESOURCES -->
+      <div id="tab-resources" class="tab-content hidden space-y">
+        <h2 class="section-title">Marketing Resources</h2>
+        <div class="glass-card p-4 space-y">
+          <input type="text" id="resTitle" placeholder="Title" />
+          <input type="text" id="resDesc" placeholder="Description" />
+          <input type="url" id="resUrl" placeholder="URL" />
+          <button class="btn btn-primary btn-sm" id="addResBtn">Add Resource</button>
+        </div>
+        <div id="adminResourcesList"></div>
+      </div>
+
+      <!-- USERS -->
+      <div id="tab-users" class="tab-content hidden">
+        <div class="glass-card p-5">
+          <h2 class="section-title">All Users – Promote to Marketer</h2>
+          <div id="usersList"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Edit Modal -->
+  <div id="editModal" class="modal-overlay hidden">
+    <div class="glass-strong modal">
+      <h3 id="editTitle">Edit Marketer</h3>
+      <div class="form-group">
+        <label>Display Name</label>
+        <input type="text" id="editName" />
+        <button class="btn btn-ghost btn-sm mt-2" id="saveNameBtn">Save name</button>
+      </div>
+      <div class="form-group">
+        <label>Referral Code (special name – also works as referral)</label>
+        <input type="text" id="editCode" style="font-family:monospace" />
+        <button class="btn btn-ghost btn-sm mt-2" id="saveCodeBtn">Save code</button>
+      </div>
+      <div class="form-group">
+        <label>Assigned Payout Amount ($)</label>
+        <input type="number" id="editAmount" step="0.01" />
+        <button class="btn btn-ghost btn-sm mt-2" id="saveAmountBtn">Assign & create commission</button>
+      </div>
+      <button class="btn btn-ghost" style="width:100%;margin-top:0.5rem" id="closeModalBtn">Close</button>
+    </div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

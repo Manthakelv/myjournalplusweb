@@ -1,0 +1,333 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================
+    // HELPERS
+    // =========================================================
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function uid() {
+      return request.auth.uid;
+    }
+
+    function userPath(userId) {
+      return /databases/$(database)/documents/users/$(userId);
+    }
+
+    function callerDoc() {
+      return get(userPath(uid())).data;
+    }
+
+    function callerExists() {
+      return exists(userPath(uid()));
+    }
+
+    // Admin if roles includes "admin" OR isAdmin == true OR role == "admin"
+    function isAdmin() {
+      return signedIn()
+        && callerExists()
+        && (
+          ('roles' in callerDoc()
+            && callerDoc().roles is list
+            && 'admin' in callerDoc().roles)
+          || (('isAdmin' in callerDoc()) && callerDoc().isAdmin == true)
+          || (('role' in callerDoc()) && callerDoc().role == 'admin')
+        );
+    }
+
+    // Marketer if role == "marketer" OR roles includes "marketer"
+    function isMarketer() {
+      return signedIn()
+        && callerExists()
+        && (
+          (('role' in callerDoc()) && callerDoc().role == 'marketer')
+          || ('roles' in callerDoc()
+              && callerDoc().roles is list
+              && 'marketer' in callerDoc().roles)
+        );
+    }
+
+    function isOwner(userId) {
+      return signedIn() && uid() == userId;
+    }
+
+    function isSuspended() {
+      return callerExists()
+        && ('suspended' in callerDoc())
+        && callerDoc().suspended == true;
+    }
+
+    function isDeleted() {
+      return callerExists()
+        && ('deleted' in callerDoc())
+        && callerDoc().deleted == true;
+    }
+
+    // Active end-user (admins always pass)
+    function activeUser() {
+      return signedIn() && (isAdmin() || (!isSuspended() && !isDeleted()));
+    }
+
+    // Privilege fields users must never self-assign
+    function protectedKeys() {
+      return [
+        'isPremium', 'premiumSource', 'premiumReason', 'premiumUpdatedAt',
+        'roles', 'isAdmin', 'role',
+        'suspended', 'suspendedBy', 'suspendedAt', 'suspendedReason',
+        'deleted', 'deletedBy', 'deletedAt',
+        'referralCount'
+      ];
+    }
+
+    function touchesProtected() {
+      return request.resource.data.diff(resource.data)
+        .affectedKeys()
+        .hasAny(protectedKeys());
+    }
+
+    // New account may only set non-privileged defaults
+    function safeCreate() {
+      return (!('isPremium' in request.resource.data) || request.resource.data.isPremium == false)
+        && (!('isAdmin' in request.resource.data) || request.resource.data.isAdmin == false)
+        && (!('role' in request.resource.data) || request.resource.data.role in ['user', 'marketer'])
+        && (!('roles' in request.resource.data)
+            || (request.resource.data.roles is list && request.resource.data.roles.size() == 0))
+        && (!('suspended' in request.resource.data) || request.resource.data.suspended == false)
+        && (!('deleted' in request.resource.data) || request.resource.data.deleted == false)
+        && (!('referralCount' in request.resource.data) || request.resource.data.referralCount == 0);
+    }
+
+    // Client-side referral award: only +1 to referralCount, optional premium at >= 3
+    function isReferralAward() {
+      return signedIn()
+        && request.resource.data.diff(resource.data)
+             .affectedKeys()
+             .hasOnly(['referralCount', 'isPremium', 'premiumSource', 'premiumUpdatedAt'])
+        && resource.data.keys().hasAny(['referralCount'])
+        && request.resource.data.referralCount is int
+        && resource.data.referralCount is int
+        && request.resource.data.referralCount == resource.data.referralCount + 1
+        && (
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['isPremium'])
+          || (
+            request.resource.data.referralCount >= 3
+            && request.resource.data.isPremium == true
+          )
+        );
+    }
+
+    // =========================================================
+    // USERS /{userId}
+    // =========================================================
+
+    match /users/{userId} {
+
+      allow get: if isOwner(userId)
+        || isAdmin()
+        || (signedIn()
+            && resource.data.keys().hasAny(['referralCode'])
+            && resource.data.referralCode is string);
+
+      allow list: if isAdmin()
+        || (signedIn()
+            && request.query.limit is int
+            && request.query.limit <= 3);
+
+      allow create: if isOwner(userId) && safeCreate();
+
+      allow update: if activeUser() && (
+          isAdmin()
+          || (isOwner(userId) && !touchesProtected())
+          || isReferralAward()
+        );
+
+      allow delete: if isAdmin();
+
+      match /entries/{entryId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create: if activeUser() && isOwner(userId);
+        allow update: if activeUser() && isOwner(userId);
+        allow delete: if activeUser() && (isOwner(userId) || isAdmin());
+      }
+
+      match /moods/{moodId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create: if activeUser() && isOwner(userId);
+        allow update: if activeUser() && isOwner(userId);
+        allow delete: if activeUser() && (isOwner(userId) || isAdmin());
+      }
+
+      match /messages/{messageId} {
+        allow read: if isOwner(userId) || isAdmin();
+
+        allow create: if isAdmin()
+          && request.resource.data.keys().hasAny(['title', 'body'])
+          && request.resource.data.read == false;
+
+        allow update: if isAdmin()
+          || (
+            isOwner(userId)
+            && request.resource.data.diff(resource.data)
+                 .affectedKeys()
+                 .hasOnly(['read', 'readAt'])
+          );
+
+        allow delete: if isAdmin();
+      }
+    }
+
+    // =========================================================
+    // REFERRAL CODES MAP
+    // =========================================================
+    match /referralCodes/{code} {
+      allow get: if signedIn();
+      allow list: if isAdmin();
+      allow create: if signedIn()
+        && request.resource.data.uid == uid()
+        && request.resource.data.keys().hasAll(['uid']);
+      allow update: if isAdmin()
+        || (signedIn() && resource.data.uid == uid());
+      allow delete: if isAdmin()
+        || (signedIn() && resource.data.uid == uid());
+    }
+
+    // =========================================================
+    // APP CONFIG
+    // =========================================================
+    match /config/{docId} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // =========================================================
+    // PROMO CODES
+    // =========================================================
+    match /promo_codes/{code} {
+      allow get: if signedIn();
+      allow list: if isAdmin();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin();
+    }
+
+    // =========================================================
+    // ADMIN REQUEST QUEUE
+    // =========================================================
+    match /admin_requests/{reqId} {
+      allow read, create, update, delete: if isAdmin();
+    }
+
+    // =========================================================
+    // FCM QUEUE
+    // =========================================================
+    match /fcm_requests/{reqId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasAll(['title', 'body', 'status'])
+        && request.resource.data.status in ['pending', 'queued'];
+      allow update, delete: if isAdmin();
+    }
+
+    // =========================================================
+    // ADMIN AUDIT LOGS
+    // =========================================================
+    match /admins/{docId} {
+      allow read, write: if isAdmin();
+
+      match /{subCollection}/{doc} {
+        allow read, write: if isAdmin();
+
+        match /{nested=**} {
+          allow read, write: if isAdmin();
+        }
+      }
+    }
+
+    // =========================================================
+    // MARKETERS /{marketerId}
+    // =========================================================
+    match /marketers/{marketerId} {
+      allow read: if isOwner(marketerId) || isAdmin();
+      allow create: if isAdmin()
+                    || (isOwner(marketerId) && isMarketer());
+      allow update: if isAdmin()
+                    || (isOwner(marketerId)
+                        && request.resource.data.diff(resource.data).affectedKeys()
+                           .hasOnly(['displayName', 'lastActive']));
+      allow delete: if isAdmin();
+    }
+
+    // =========================================================
+    // REFERRALS /{referralId}
+    // =========================================================
+    match /referrals/{referralId} {
+      allow read: if isAdmin()
+                  || (isMarketer() && resource.data.marketerId == uid());
+      allow create: if signedIn()
+                    && request.resource.data.marketerId == uid()
+                    && request.resource.data.keys().hasAll(['marketerId', 'referredUserId', 'status', 'createdAt']);
+      allow update: if isAdmin()
+                    || (isMarketer()
+                        && resource.data.marketerId == uid()
+                        && request.resource.data.diff(resource.data).affectedKeys()
+                           .hasOnly(['status', 'qualifiedDate', 'premium']));
+      allow delete: if isAdmin();
+    }
+
+    // =========================================================
+    // COMMISSIONS /{commissionId}
+    // =========================================================
+    match /commissions/{commissionId} {
+      allow read: if isAdmin()
+                  || (isMarketer() && resource.data.marketerId == uid());
+      allow create, update, delete: if isAdmin();
+    }
+
+    // =========================================================
+    // CAMPAIGNS /{campaignId}
+    // =========================================================
+    match /campaigns/{campaignId} {
+      allow read: if isAdmin()
+                  || (isMarketer() && resource.data.marketerId == uid());
+      allow create: if isMarketer() && request.resource.data.marketerId == uid();
+      allow update: if isAdmin()
+                    || (isMarketer() && resource.data.marketerId == uid());
+      allow delete: if isAdmin()
+                    || (isMarketer() && resource.data.marketerId == uid());
+    }
+
+    // =========================================================
+    // MARKETING RESOURCES /{resourceId}
+    // =========================================================
+    match /marketingResources/{resourceId} {
+      allow read: if (signedIn() && resource.data.active == true) || isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // =========================================================
+    // FRAUD FLAGS /{flagId}
+    // =========================================================
+    match /fraudFlags/{flagId} {
+      allow read, write: if isAdmin();
+    }
+
+    // =========================================================
+    // DEVICE FINGERPRINTS /{deviceId}
+    // =========================================================
+    match /deviceFingerprints/{deviceId} {
+      allow read: if isAdmin();
+      allow create, update: if signedIn();
+      allow delete: if isAdmin();
+    }
+
+    // =========================================================
+    // DEFAULT DENY everything else
+    // =========================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
