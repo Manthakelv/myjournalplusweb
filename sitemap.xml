@@ -5,12 +5,12 @@
 
   <!-- Homepage - Landing Page -->
   <url>
-    <loc>https://myjournalplus.com/</loc>
+    <loc>https://myjournal1.web.app/</loc>
     <lastmod>2026-05-23</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image>
-      <image:loc>https://myjournalplus.com/logo.png</image:loc>
+      <image:loc>https://myjournal1.web.app/logo.png</image:loc>
       <image:title>MyJournal+ Logo</image:title>
     </image:image>
     <mobile:mobile/>
@@ -18,7 +18,7 @@
 
   <!-- About Page -->
   <url>
-    <loc>https://myjournalplus.com/about</loc>
+    <loc>https://myjournal1.web.app/about</loc>
     <lastmod>2026-05-23</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
@@ -27,7 +27,7 @@
 
   <!-- Privacy Policy -->
   <url>
-    <loc>https://myjournalplus.com/privacy</loc>
+    <loc>https://myjournal1.web.app/privacy</loc>
     <lastmod>2026-05-23</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
@@ -36,7 +36,7 @@
 
   <!-- Terms & Conditions -->
   <url>
-    <loc>https://myjournalplus.com/terms</loc>
+    <loc>https://myjournal1.web.app/terms</loc>
     <lastmod>2026-05-23</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
@@ -45,7 +45,7 @@
 
   <!-- Sign In Page -->
   <url>
-    <loc>https://myjournalplus.com/login</loc>
+    <loc>https://myjournal1.web.app/login</loc>
     <lastmod>2026-05-23</lastmod>
     <changefreq>never</changefreq>
     <priority>0.7</priority>
@@ -54,7 +54,7 @@
 
   <!-- Sign Up Page -->
   <url>
-    <loc>https://myjournalplus.com/signup</loc>
+    <loc>https://myjournal1.web.app/signup</loc>
     <lastmod>2026-05-23</lastmod>
     <changefreq>never</changefreq>
     <priority>0.9</priority>
@@ -63,7 +63,7 @@
 
   <!-- Error 404 Page -->
   <url>
-    <loc>https://myjournalplus.com/404</loc>
+    <loc>https://myjournal1.web.app/404</loc>
     <lastmod>2026-05-23</lastmod>
     <changefreq>never</changefreq>
     <priority>0.5</priority>
@@ -72,7 +72,7 @@
 
   <!-- Premium Confirmation Page -->
   <url>
-    <loc>https://myjournalplus.com/confirm</loc>
+    <loc>https://myjournal1.web.app/confirm</loc>
     <lastmod>2026-05-23</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
@@ -81,7 +81,7 @@
 
   <!-- TNM Mpamba Payment Page (Malawi) -->
   <url>
-    <loc>https://myjournalplus.com/tnmmpamba</loc>
+    <loc>https://myjournal1.web.app/tnmmpamba</loc>
     <lastmod>2026-05-23</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
@@ -93,7 +93,7 @@
 
   <!-- Home/Dashboard (Authenticated Users Only) -->
   <url>
-    <loc>https://myjournalplus.com/home</loc>
+    <loc>https://myjournal1.web.app/home</loc>
     <lastmod>2026-05-23</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.5</priority>
@@ -102,7 +102,7 @@
 
   <!-- Journal Editor (Authenticated Users Only) -->
   <url>
-    <loc>https://myjournalplus.com/edit</loc>
+    <loc>https://myjournal1.web.app/edit</loc>
     <lastmod>2026-05-23</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.4</priority>
@@ -111,7 +111,7 @@
 
   <!-- Entry Preview (Authenticated Users Only) -->
   <url>
-    <loc>https://myjournalplus.com/preview</loc>
+    <loc>https://myjournal1.web.app/preview</loc>
     <lastmod>2026-05-23</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.4</priority>
@@ -120,7 +120,7 @@
 
   <!-- Mood Tracker (Premium Users Only) -->
   <url>
-    <loc>https://myjournalplus.com/mood</loc>
+    <loc>https://myjournal1.web.app/mood</loc>
     <lastmod>2026-05-23</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -129,7 +129,7 @@
 
   <!-- AI Insights (Premium Users Only) -->
   <url>
-    <loc>https://myjournalplus.com/ai-insights</loc>
+    <loc>https://myjournal1.web.app/ai-insights</loc>
     <lastmod>2026-05-23</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -138,7 +138,7 @@
 
   <!-- Settings (Authenticated Users Only) -->
   <url>
-    <loc>https://myjournalplus.com/settings</loc>
+    <loc>https://myjournal1.web.app/settings</loc>
     <lastmod>2026-05-23</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
@@ -147,7 +147,7 @@
 
   <!-- PIN Unlock (Authenticated Users Only) -->
   <url>
-    <loc>https://myjournalplus.com/pin</loc>
+    <loc>https://myjournal1.web.app/pin</loc>
     <lastmod>2026-05-23</lastmod>
     <changefreq>never</changefreq>
     <priority>0.3</priority>

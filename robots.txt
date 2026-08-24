@@ -69,7 +69,7 @@ User-agent: AltaVista
 Disallow: /
 
 # Sitemap location
-Sitemap: https://myjournalplus.com/sitemap.xml
+Sitemap: https://myjournal1.web.app/sitemap.xml
 
 # Cache control
 # Standard crawl delay for all bots (optional)
