@@ -1574,7 +1574,27 @@ function setupHomePage() {
       return t.includes(qv);
     });
     listEl.innerHTML = '';
-    if (!filtered.length) { listEl.innerHTML = '<p class="small-note" style="color:var(--text-muted)">No entries yet. Start writing!</p>'; return; }
+    if (!filtered.length) {
+      listEl.innerHTML = `
+        <div class="glass" style="padding:20px;border-radius:16px;border:1px solid rgba(123,108,255,0.25);text-align:left;">
+          <h3 style="margin:0 0 8px;font-size:1.15rem;">Your journal starts here.</h3>
+          <p style="color:var(--text-muted);font-size:14px;line-height:1.5;margin:0 0 12px;">
+            You don't need to write a perfect story. Start by telling yourself:
+          </p>
+          <ul style="color:var(--text-muted);font-size:13px;line-height:1.7;margin:0 0 16px;padding-left:18px;">
+            <li>How was your day?</li>
+            <li>What happened today?</li>
+            <li>How are you feeling?</li>
+            <li>What made you happy?</li>
+            <li>What challenged you?</li>
+            <li>What are you grateful for?</li>
+            <li>What would you like to remember?</li>
+          </ul>
+          <p style="color:var(--text-muted);font-size:13px;margin:0 0 14px;">Take a few minutes and write whatever feels meaningful to you.</p>
+          <a href="edit.html" class="btn primary" style="display:inline-block;text-decoration:none;padding:10px 16px;border-radius:10px;font-weight:700;background:linear-gradient(135deg,#7b6cff,#4dd3ff);color:#061020;">Start My First Entry</a>
+        </div>`;
+      return;
+    }
     filtered.forEach(en => {
       const fullText = (en.content || '').replace(/<\/?[^>]+(>|$)/g, '').replace(/\s+/g, ' ').trim();
       // Wrap soft at ~40 chars per visual line for card safety
