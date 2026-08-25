@@ -122,9 +122,15 @@ function renderAll() {
 function renderSpecialist() {
   if (!specialist) return;
   const code = specialist.referralCode || '';
-  // Use your main app signup URL – adjust domain as needed
-  const base = specialist.signupBaseUrl || (window.location.origin.replace(/\/$/, '') + '/signup');
-  const link = code ? base + (base.includes('?') ? '&' : '?') + 'ref=' + encodeURIComponent(code) : 'Waiting for admin to set your code…';
+  // Prefer admin-configured base, else production signup, else same-origin
+  const defaultBase = 'https://myjournalplus.com/signup';
+  const base = (specialist.signupBaseUrl && specialist.signupBaseUrl.trim())
+    || defaultBase
+    || (window.location.origin.replace(/\/$/, '') + '/signup');
+  // Keep original case of code in the link so matching works both ways
+  const link = code
+    ? base + (base.includes('?') ? '&' : '?') + 'ref=' + encodeURIComponent(code)
+    : 'Waiting for admin to set your code…';
   document.getElementById('refLink').value = link;
   document.getElementById('refCode').textContent = code || 'Not set';
   document.getElementById('profName').textContent = specialist.displayName || '—';

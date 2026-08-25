@@ -61,8 +61,8 @@ async function getUserRole(uid) {
 }
 
 function redirectByRole(role) {
-  if (role === 'admin') window.location.href = 'admin';
-  else if (role === 'growth' || role === 'marketer') window.location.href = 'specialist';
+  if (role === 'admin') window.location.href = 'admin.html';
+  else if (role === 'growth' || role === 'marketer') window.location.href = 'specialist.html';
   else {
     alert('Your account does not have Growth Specialist or Admin access yet. Contact an administrator.');
     auth.signOut();
@@ -71,7 +71,7 @@ function redirectByRole(role) {
 
 function requireRole(allowed, callback) {
   auth.onAuthStateChanged(async (user) => {
-    if (!user) { window.location.href = 'dashboard'; return; }
+    if (!user) { window.location.href = 'dashboard.html'; return; }
     const role = await getUserRole(user.uid);
     const ok = allowed.includes(role) || (allowed.includes('growth') && role === 'marketer');
     if (!ok) { redirectByRole(role); return; }
