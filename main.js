@@ -137,6 +137,9 @@ function watchUserDoc(uid) {
     if (!snap.exists) { userProfile = null; return; }
     const data = snap.data();
     userProfile = data || {};
+    if (data && data.isPremium && typeof markReferralPremium === 'function' && auth.currentUser) {
+      try { markReferralPremium(auth.currentUser.uid); } catch (e) {}
+    }
     if (data && data.isPremium) {
       closePremiumModal();
       cachePremiumFlag(true);
@@ -489,8 +492,14 @@ async function signInWithGooglePopup() {
         referredBy: refCode
       });
       
-      // Update referrer if applicable
-      if (refCode) {
+      // Attribute to growth specialist + user referrals
+      if (typeof trackReferralSignup === 'function') {
+        try {
+          await trackReferralSignup(user.uid, user.email || '', refCode);
+        } catch (refErr) {
+          console.warn('trackReferralSignup failed', refErr);
+        }
+      } else if (refCode) {
         const refSnap = await db.collection('users').where('referralCode', '==', refCode).limit(1).get();
         if (!refSnap.empty) {
           const referrerId = refSnap.docs[0].id;
@@ -503,17 +512,8 @@ async function signInWithGooglePopup() {
             toast('✓ Your referral unlocked premium!');
           }
         }
+        localStorage.removeItem('ref_code');
       }
-
-      if (typeof trackReferralSignup === 'function') {
-        try {
-          await trackReferralSignup(user.uid, user.email || '');
-        } catch (e) {
-          console.warn('Specialist referral tracking failed:', e);
-        }
-      }
-       
-      localStorage.removeItem('ref_code');
     }
     localStorage.setItem('mj_remember_login', '1');
   } catch (err) {
@@ -1302,8 +1302,15 @@ document.addEventListener('DOMContentLoaded', () => {
           referredBy: refCode
         });
         
-        // Update referrer if applicable
-        if (refCode) {
+        // Attribute signup to growth specialist + user-to-user referrals
+        if (typeof trackReferralSignup === 'function') {
+          try {
+            await trackReferralSignup(uid, email, refCode);
+          } catch (refErr) {
+            console.warn('trackReferralSignup failed', refErr);
+          }
+        } else if (refCode) {
+          // Fallback: user-to-user only
           const refSnap = await db.collection('users').where('referralCode', '==', refCode).limit(1).get();
           if (!refSnap.empty) {
             const referrerId = refSnap.docs[0].id;
@@ -1311,23 +1318,14 @@ document.addEventListener('DOMContentLoaded', () => {
             await db.collection('users').doc(referrerId).update({
               referralCount: currentCount + 1
             });
-            // If 3 referrals reached, give premium
             if (currentCount + 1 >= 3) {
               await db.collection('users').doc(referrerId).update({ isPremium: true });
               toast('✓ 3 friends joined! Premium unlocked for the referrer');
             }
           }
-        }
-
-        if (typeof trackReferralSignup === 'function') {
-          try {
-            await trackReferralSignup(uid, email);
-          } catch (e) {
-            console.warn('Specialist referral tracking failed:', e);
-          }
+          localStorage.removeItem('ref_code');
         }
         
-        localStorage.removeItem('ref_code');
         toast('✓ Account created. Welcome to MyJournal+!');
       } catch (err) { 
         console.error('Signup error:', err);

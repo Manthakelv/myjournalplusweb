@@ -39,15 +39,18 @@ service cloud.firestore {
         );
     }
 
-    // Marketer if role == "marketer" OR roles includes "marketer"
+    // Growth specialist / marketer (role "growth" or "marketer")
     function isMarketer() {
       return signedIn()
         && callerExists()
         && (
-          (('role' in callerDoc()) && callerDoc().role == 'marketer')
+          (('role' in callerDoc()) && callerDoc().role in ['marketer', 'growth'])
           || ('roles' in callerDoc()
               && callerDoc().roles is list
-              && 'marketer' in callerDoc().roles)
+              && (
+                'marketer' in callerDoc().roles
+                || 'growth' in callerDoc().roles
+              ))
         );
     }
 
@@ -93,7 +96,7 @@ service cloud.firestore {
     function safeCreate() {
       return (!('isPremium' in request.resource.data) || request.resource.data.isPremium == false)
         && (!('isAdmin' in request.resource.data) || request.resource.data.isAdmin == false)
-        && (!('role' in request.resource.data) || request.resource.data.role in ['user', 'marketer'])
+        && (!('role' in request.resource.data) || request.resource.data.role in ['user', 'marketer', 'growth'])
         && (!('roles' in request.resource.data)
             || (request.resource.data.roles is list && request.resource.data.roles.size() == 0))
         && (!('suspended' in request.resource.data) || request.resource.data.suspended == false)
@@ -120,10 +123,22 @@ service cloud.firestore {
         );
     }
 
+    // Campaign metric-only writes (link clicks / signups from acquisition links)
+    function campaignMetricKeys() {
+      return ['marketerId', 'code', 'clicks', 'signups', 'createdAt', 'lastClickAt', 'lastSignupAt'];
+    }
+
+    function isCampaignMetricWrite() {
+      return request.resource.data.keys().hasOnly(campaignMetricKeys())
+        && request.resource.data.marketerId is string
+        && request.resource.data.code is string
+        && (!('clicks' in request.resource.data) || request.resource.data.clicks is int)
+        && (!('signups' in request.resource.data) || request.resource.data.signups is int);
+    }
+
     // =========================================================
     // USERS /{userId}
     // =========================================================
-
     match /users/{userId} {
 
       allow get: if isOwner(userId)
@@ -161,6 +176,13 @@ service cloud.firestore {
         allow delete: if activeUser() && (isOwner(userId) || isAdmin());
       }
 
+      // AI Insights chat history (premium feature — owner only)
+      match /aiChats/{chatId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create, update: if activeUser() && isOwner(userId);
+        allow delete: if activeUser() && (isOwner(userId) || isAdmin());
+      }
+
       match /messages/{messageId} {
         allow read: if isOwner(userId) || isAdmin();
 
@@ -184,56 +206,33 @@ service cloud.firestore {
     // REFERRAL CODES MAP
     // =========================================================
     match /referralCodes/{code} {
-      allow get: if signedIn();
-      allow list: if isAdmin();
-      allow create: if signedIn()
-        && request.resource.data.uid == uid()
-        && request.resource.data.keys().hasAll(['uid']);
-      allow update: if isAdmin()
-        || (signedIn() && resource.data.uid == uid());
-      allow delete: if isAdmin()
-        || (signedIn() && resource.data.uid == uid());
-    }
-
-    // =========================================================
-    // APP CONFIG
-    // =========================================================
-    match /config/{docId} {
       allow read: if signedIn();
       allow write: if isAdmin();
     }
 
     // =========================================================
-    // PROMO CODES
+    // CONFIG / PROMO / ADMIN REQUESTS / FCM / ADMINS
     // =========================================================
+    match /config/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     match /promo_codes/{code} {
-      allow get: if signedIn();
-      allow list: if isAdmin();
-      allow create, delete: if isAdmin();
-      allow update: if isAdmin();
+      allow read: if signedIn();
+      allow write: if isAdmin();
     }
 
-    // =========================================================
-    // ADMIN REQUEST QUEUE
-    // =========================================================
     match /admin_requests/{reqId} {
-      allow read, create, update, delete: if isAdmin();
-    }
-
-    // =========================================================
-    // FCM QUEUE
-    // =========================================================
-    match /fcm_requests/{reqId} {
-      allow read: if isAdmin();
-      allow create: if isAdmin()
-        && request.resource.data.keys().hasAll(['title', 'body', 'status'])
-        && request.resource.data.status in ['pending', 'queued'];
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == uid());
+      allow create: if signedIn();
       allow update, delete: if isAdmin();
     }
 
-    // =========================================================
-    // ADMIN AUDIT LOGS
-    // =========================================================
+    match /fcm_requests/{reqId} {
+      allow read, write: if isAdmin();
+    }
+
     match /admins/{docId} {
       allow read, write: if isAdmin();
 
@@ -250,7 +249,14 @@ service cloud.firestore {
     // MARKETERS /{marketerId}
     // =========================================================
     match /marketers/{marketerId} {
-      allow read: if isOwner(marketerId) || isAdmin();
+      // Specialists + admin; signed-in users may look up by referralCode at signup
+      allow get: if isOwner(marketerId) || isAdmin() || signedIn();
+      allow list: if isAdmin()
+                  || isMarketer()
+                  || (signedIn()
+                      && request.query.limit is int
+                      && request.query.limit <= 200);
+
       allow create: if isAdmin()
                     || (isOwner(marketerId) && isMarketer());
       allow update: if isAdmin()
@@ -262,18 +268,34 @@ service cloud.firestore {
 
     // =========================================================
     // REFERRALS /{referralId}
+    // New signup attributes themselves to a specialist (referredUserId == uid)
     // =========================================================
     match /referrals/{referralId} {
       allow read: if isAdmin()
-                  || (isMarketer() && resource.data.marketerId == uid());
+                  || (isMarketer() && resource.data.marketerId == uid())
+                  || (signedIn() && resource.data.referredUserId == uid());
+
+      // At signup: the new user creates a row pointing at the specialist
       allow create: if signedIn()
-                    && request.resource.data.marketerId == uid()
-                    && request.resource.data.keys().hasAll(['marketerId', 'referredUserId', 'status', 'createdAt']);
+                    && request.resource.data.referredUserId == uid()
+                    && request.resource.data.marketerId is string
+                    && request.resource.data.marketerId != uid()
+                    && request.resource.data.keys().hasAll(['marketerId', 'referredUserId', 'status', 'createdAt'])
+                    && request.resource.data.status == 'pending'
+                    && (!('premium' in request.resource.data) || request.resource.data.premium == false)
+                    && (!('retained' in request.resource.data) || request.resource.data.retained == false);
+
       allow update: if isAdmin()
                     || (isMarketer()
                         && resource.data.marketerId == uid()
                         && request.resource.data.diff(resource.data).affectedKeys()
-                           .hasOnly(['status', 'qualifiedDate', 'premium']));
+                           .hasOnly(['status', 'qualifiedDate', 'premium', 'retained']))
+                    // Referred user may mark themselves premium after upgrade
+                    || (signedIn()
+                        && resource.data.referredUserId == uid()
+                        && request.resource.data.diff(resource.data).affectedKeys()
+                           .hasOnly(['premium']));
+
       allow delete: if isAdmin();
     }
 
@@ -288,13 +310,29 @@ service cloud.firestore {
 
     // =========================================================
     // CAMPAIGNS /{campaignId}
+    // Link performance: clicks (pre/post signup) + signups
     // =========================================================
     match /campaigns/{campaignId} {
       allow read: if isAdmin()
                   || (isMarketer() && resource.data.marketerId == uid());
-      allow create: if isMarketer() && request.resource.data.marketerId == uid();
+
+      // Metric tracking from acquisition links (public + signed-in signup)
+      allow create: if isCampaignMetricWrite()
+                    && (
+                      isAdmin()
+                      || isMarketer()
+                      || signedIn()
+                      || true  // allow unauthenticated click beacon on landing
+                    );
+
       allow update: if isAdmin()
-                    || (isMarketer() && resource.data.marketerId == uid());
+                    || (isMarketer() && resource.data.marketerId == uid())
+                    || (
+                      isCampaignMetricWrite()
+                      && resource.data.marketerId == request.resource.data.marketerId
+                      && resource.data.code == request.resource.data.code
+                    );
+
       allow delete: if isAdmin()
                     || (isMarketer() && resource.data.marketerId == uid());
     }
@@ -305,6 +343,25 @@ service cloud.firestore {
     match /marketingResources/{resourceId} {
       allow read: if (signedIn() && resource.data.active == true) || isAdmin();
       allow create, update, delete: if isAdmin();
+    }
+
+    // =========================================================
+    // GROWTH CONSULTS (specialist ↔ admin messages)
+    // =========================================================
+    match /growthConsults/{msgId} {
+      allow read: if isAdmin()
+                  || (isMarketer() && resource.data.specialistId == uid());
+      allow create: if isAdmin()
+                    || (isMarketer()
+                        && request.resource.data.specialistId == uid()
+                        && request.resource.data.from == 'specialist'
+                        && request.resource.data.keys().hasAll(['specialistId', 'from', 'body', 'createdAt']));
+      allow update: if isAdmin()
+                    || (isMarketer()
+                        && resource.data.specialistId == uid()
+                        && request.resource.data.diff(resource.data).affectedKeys()
+                           .hasOnly(['readBySpecialist']));
+      allow delete: if isAdmin();
     }
 
     // =========================================================
