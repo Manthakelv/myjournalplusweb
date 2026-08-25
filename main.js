@@ -504,7 +504,15 @@ async function signInWithGooglePopup() {
           }
         }
       }
-      
+
+      if (typeof trackReferralSignup === 'function') {
+        try {
+          await trackReferralSignup(user.uid, user.email || '');
+        } catch (e) {
+          console.warn('Specialist referral tracking failed:', e);
+        }
+      }
+       
       localStorage.removeItem('ref_code');
     }
     localStorage.setItem('mj_remember_login', '1');
@@ -1308,6 +1316,14 @@ document.addEventListener('DOMContentLoaded', () => {
               await db.collection('users').doc(referrerId).update({ isPremium: true });
               toast('✓ 3 friends joined! Premium unlocked for the referrer');
             }
+          }
+        }
+
+        if (typeof trackReferralSignup === 'function') {
+          try {
+            await trackReferralSignup(uid, email);
+          } catch (e) {
+            console.warn('Specialist referral tracking failed:', e);
           }
         }
         

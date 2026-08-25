@@ -29,6 +29,13 @@ async function trackReferralSignup(newUserId, newUserEmail) {
   // Prevent self-referral
   if (specialistId === newUserId) return null;
 
+  const existing = await db.collection('referrals')
+    .where('marketerId', '==', specialistId)
+    .where('referredUserId', '==', newUserId)
+    .limit(1)
+    .get();
+  if (!existing.empty) return specialistId;
+
   await db.collection('referrals').add({
     marketerId: specialistId,
     referredUserId: newUserId,
@@ -40,6 +47,11 @@ async function trackReferralSignup(newUserId, newUserEmail) {
     signupDate: firebase.firestore.FieldValue.serverTimestamp(),
     createdAt: firebase.firestore.FieldValue.serverTimestamp()
   });
+
+  await db.collection('users').doc(newUserId).set({
+    referredByMarketerId: specialistId,
+    referredByMarketerCode: code
+  }, { merge: true });
 
   // Optional: increment campaign signups
   // You can also store ref code on the user doc for later premium tracking
