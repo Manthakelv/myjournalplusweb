@@ -5,7 +5,7 @@
 const BACKEND_AI_INSIGHTS_URL = window.BACKEND_AI_INSIGHTS_URL || "";
 const LOCAL_AI_API_KEY = window.LOCAL_AI_API_KEY
   || (typeof localStorage !== 'undefined' ? (localStorage.getItem('mj_gemini_key') || '') : '')
-  || "AIzaSyDKY3U5HNIE7pA-2EuvNArG2YhvdD6zDus";
+  || "AQ.Ab8RN6JFld-1c65fy3qsb2lyYV6796ZV4tuU1CDMNKN5DMNw2g";
 const LOCAL_AI_PROVIDER = window.LOCAL_AI_PROVIDER || "gemini";
 
 const firebaseConfig = {
