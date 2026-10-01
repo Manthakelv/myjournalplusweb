@@ -262,7 +262,7 @@ function ensurePremiumModal() {
   container.innerHTML = `
     <div class="modal-card small" role="dialog" aria-modal="true" style="width:92%;max-width:660px;border-radius:12px;padding:18px;background:linear-gradient(180deg,#0b1220,#071029);border:1px solid rgba(255,255,255,0.04);color:var(--text-main);">
       <div style="display:flex;justify-content:space-between;align-items:center">
-        <h3 style="margin:0;color:var(--accent-2)">Unlock Premium — $1.50 (lifetime)</h3>
+        <h3 style="margin:0;color:var(--accent-2)">Unlock Premium — choose your plan</h3>
         <button id="mj-premium-close" class="btn ghost" title="Close">×</button>
       </div>
       <p style="color:var(--text-muted);margin-top:8px">
@@ -320,7 +320,7 @@ function ensureManualVerifyModal() {
         <button id="mj-verify-close" class="btn ghost" title="Close">×</button>
       </div>
       <p style="color:var(--text-muted);margin-top:8px;font-size:14px">
-        <strong>Step 1:</strong> You will be redirected to PayPal to complete payment of <strong>$1.50</strong>.
+        <strong>Step 1:</strong> You will be redirected to PayPal to complete payment using your selected Premium plan.
       </p>
       <p style="color:var(--text-muted);font-size:14px">
         <strong>Step 2:</strong> After payment, come back and enter your PayPal Transaction ID below for verification.
@@ -330,7 +330,7 @@ function ensureManualVerifyModal() {
       <input id="mj-paypal-tx" type="text" placeholder="e.g. 8HX12345AB6789012" />
 
       <label class="input-label" style="margin-top:10px">Your MyJournal+ Email</label>
-      <input id="mj-paypal-email" type="email" placeholder="your@email.com" />
+      <input id="mj-paypal-email" type="email" placeholder="admin@myjournalplus.com" />
 
       <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
         <button id="mj-verify-cancel" class="btn">Cancel</button>

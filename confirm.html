@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Confirm Premium — MyJournal+</title>
-  <meta name="description" content="Choose your MyJournal+ Premium plan and pay securely with PayChangu (Airtel Money, TNM Mpamba, bank & cards).">
+  <title>MyJournal+ — Premium Payment</title>
+  <meta name="description" content="Choose a MyJournal+ Premium plan and pay securely with PayChangu or PayPal/card. Contact admin@myjournalplus.com or WhatsApp +265 89 614 4664 for assistance or alternative payment options.">
   <meta name="theme-color" content="#7b6cff">
-  <link rel="canonical" href="https://myjournalplus.com/confirm-premium">
+  
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <style>
     :root {
@@ -146,6 +146,9 @@
       .brand-text span { display: none; }
     }
   </style>
+
+<meta name="robots" content="noindex,follow">
+<link rel="canonical" href="https://myjournalplus.com/confirm">
 </head>
 <body>
   <header class="premium-header">
@@ -164,8 +167,8 @@
   <main class="confirm-page">
     <section class="premium-hero">
       <span class="premium-badge">✦ MyJournal+ Premium</span>
-      <h1>Unlock <span class="gradient-text">Premium</span></h1>
-      <p>Choose a plan, pay securely with PayChangu (Airtel Money, TNM Mpamba, bank or card), and your account is upgraded automatically.</p>
+      <h1>Premium <span class="gradient-text">Payment</span></h1>
+      <p>Choose your plan and pay securely with PayChangu. You can also use PayPal or a card through the payment link provided below. Your account is upgraded after successful verification.</p>
     </section>
 
     <div class="confirm-card">
@@ -211,6 +214,20 @@
         </button>
       </div>
 
+      <div class="section-label">3. Pay with PayPal or Card</div>
+      <div class="paychangu-box" style="border-color:rgba(77,211,255,.25);background:rgba(77,211,255,.06);">
+        <h3>PayPal · Debit/Credit Card</h3>
+        <p>
+          Prefer PayPal or card? Use the button below. Add your own PayPal payment
+          link in the <code>PAYPAL_PAYMENT_LINK</code> setting in this page's script.
+          The selected plan above remains visible for your reference.
+        </p>
+        <a id="paypal-pay-btn" class="pay-btn" href="#" target="_blank" rel="noopener noreferrer"
+           style="display:flex;align-items:center;justify-content:center;text-decoration:none;">
+          <span>💳</span>&nbsp; Pay with PayPal / Card
+        </a>
+      </div>
+
       <div id="status-msg" class="status-msg"></div>
 
       <div class="security-note">
@@ -220,7 +237,7 @@
 
       <div class="help">
         Need help? Email
-        <a href="mailto:techcelma@gmail.com">techcelma@gmail.com</a>
+        <a href="mailto:admin@myjournalplus.com">admin@myjournalplus.com</a>
         or WhatsApp
         <a href="https://wa.me/265896144664" target="_blank" rel="noopener">+265 89 614 4664</a>
       </div>
@@ -261,6 +278,10 @@
   const API_BASE = 'https://my24hrs.onrender.com';
   const LOGIN_PAGE = 'login';
 
+  // PayPal/Card payment link:
+  // Replace the empty string below with your PayPal payment link.
+  const PAYPAL_PAYMENT_LINK = '';
+
   // ========== Plan selection ==========
   document.querySelectorAll('.plan-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -272,6 +293,19 @@
 
   function selectedPlan() {
     return document.getElementById('selected-plan').value || 'lifetime';
+  }
+
+  function setupPayPalLink() {
+    const btn = document.getElementById('paypal-pay-btn');
+    if (!btn) return;
+    btn.addEventListener('click', function (event) {
+      if (!PAYPAL_PAYMENT_LINK) {
+        event.preventDefault();
+        showStatus('info', 'PayPal/card payment is not configured yet. Please contact admin@myjournalplus.com or WhatsApp +265 89 614 4664 for assistance.');
+        return;
+      }
+      btn.href = PAYPAL_PAYMENT_LINK;
+    });
   }
 
   function showStatus(type, text) {
@@ -412,6 +446,7 @@
   }
 
   window.addEventListener('load', async () => {
+    setupPayPalLink();
     const auth = await waitForFirebaseAuth(15000);
     if (!auth) {
       showStatus('error', 'Firebase failed to load. Check your firebaseConfig on this page.');

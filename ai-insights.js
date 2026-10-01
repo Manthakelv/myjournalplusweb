@@ -261,7 +261,7 @@ async function ensurePremiumAccessOrRedirect() {
         if (!data || !data.isPremium) {
           showSimpleDialog('AI Insights is a Premium feature. Upgrade to use it.', {
             buttons: [
-              { text: 'Upgrade', class: 'btn primary', onClick: () => { window.location.href = 'confirm.html'; } },
+              { text: 'Upgrade', class: 'btn primary', onClick: () => { window.location.href = 'payment.html'; } },
               { text: 'Back', class: 'btn', onClick: () => { window.location.href = 'home.html'; } }
             ]
           });
@@ -439,7 +439,7 @@ document.querySelectorAll('.faq-item').forEach(item => {
         <h2 style="margin:0 0 8px">AI Insights — Premium</h2>
         <p style="color:var(--muted,rgba(255,255,255,.6));line-height:1.6">Unlock journaling analysis, mood summaries, and personalized prompts with Premium.</p>
         <p style="margin-top:18px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
-          <a href="confirm.html" class="btn primary" style="text-decoration:none;padding:10px 18px;border-radius:12px;background:linear-gradient(90deg,#7b6cff,#4dd3ff);color:#041025;font-weight:700">Upgrade</a>
+          <a href="payment.html" class="btn primary" style="text-decoration:none;padding:10px 18px;border-radius:12px;background:linear-gradient(90deg,#7b6cff,#4dd3ff);color:#041025;font-weight:700">Upgrade</a>
           <a href="home.html" class="btn" style="text-decoration:none;padding:10px 18px;border-radius:12px;background:rgba(255,255,255,.08);color:#fff">Back</a>
         </p>
       </div>`;
