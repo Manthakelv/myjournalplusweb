@@ -274,7 +274,7 @@ function ensurePremiumModal() {
         <li>Instant account upgrade after verification</li>
       </ul>
       <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px">
-        <button id="mj-premium-back" class="btn">Back</button>
+        <button class="btn">Back</button>
         <a href="/payment" id="mj-pay-paypal" class="btn primary">Go to Payment</a>
       </div>
       <div id="mj-premium-footer" style="margin-top:12px;color:var(--text-muted);font-size:13px">You will be redirected to complete payment. Your account will upgrade automatically after verification.</div>
