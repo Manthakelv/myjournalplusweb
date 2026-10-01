@@ -275,8 +275,7 @@ function ensurePremiumModal() {
       </ul>
       <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px">
         <button id="mj-premium-back" class="btn">Back</button>
-        <a href="https://www.paypal.com/ncp/payment/HCFCZ72G56G4Y id="mj-pay-paypal" class="btn primary">PayPal</a>
-        <a href="tnmmpamba" class="btn" style="text-decoration:none;text-align:center">Mpamba</a>
+        <a href="/payment" id="mj-pay-paypal" class="btn primary">Go to Payment</a>
       </div>
       <div id="mj-premium-footer" style="margin-top:12px;color:var(--text-muted);font-size:13px">You will be redirected to complete payment. Your account will upgrade automatically after verification.</div>
     </div>`;
