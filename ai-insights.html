@@ -1,746 +1,2323 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>MyJournal+ — AI Assistant</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+
+  <title>MyJournal+ — AI Insights</title>
+
+  <meta name="description"
+        content="MyJournal+ AI Insights — understand your journal, moods, patterns and personal growth.">
+
+  <meta name="robots" content="noindex,follow">
+  <link rel="canonical" href="https://myjournalplus.com/ai-insights">
+
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=20260525">
+  <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png?v=20260525">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20260525">
+
+  <link rel="manifest" href="/manifest.webmanifest">
+
+  <meta name="theme-color" content="#7b6cff">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="MyJournal+">
+
+  <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&family=Pacifico&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet">
+
+  <!-- Existing global styles -->
   <link rel="stylesheet" href="styles.css">
-<!-- SEO Meta Tags -->
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="MyJournal+ - A calm and private journaling app for daily reflection, mood tracking, and personal growth. Free with optional premium features.">
-<meta name="keywords" content="journal, journaling app, mood tracker, personal reflection, diary, mental health, private journaling, productivity">
-<meta name="author" content="Celma Tech Foundation">
 
-
-<!-- Canonical URL (IMPORTANT - prevents duplicate content) -->
-
-
-<!-- Open Graph / Social Media Sharing -->
-<meta property="og:type" content="website">
-<meta property="og:url" content="https://myjournalplus.com">
-<meta property="og:title" content="MyJournal+ — Reflect, Track, Grow">
-<meta property="og:description" content="A calm, private journaling space for daily reflection, mood tracking, and personal growth. Perfect for students and young professionals.">
-<meta property="og:image" content="https://myjournalplus.com/logo.png">
-<meta property="og:site_name" content="MyJournal+">
-<meta property="og:locale" content="en_US">
-
-<!-- Twitter Card -->
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:url" content="https://myjournalplus.com">
-<meta name="twitter:title" content="MyJournal+ — Private Journaling App">
-<meta name="twitter:description" content="Your personal productivity companion for reflection, mood tracking, and growth.">
-<meta name="twitter:image" content="https://myjournalplus.com/logo.png">
-<meta name="twitter:creator" content="@CelmaTech">
-
-<!-- Mobile App Meta Tags -->
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="MyJournal+">
-<meta name="theme-color" content="#7b6cff">
-
-<!-- PWA Manifest -->
-<link rel="icon" type="image/png" href="logo.png">
-<link rel="shortcut icon" href="logo.png">
-
-<!-- Google Site Verification (if you have it) -->
-<meta name="google-site-verification" content="jb0wFC5mJ_tGoxbxcw6LlrYfwIC7tRzDNaj4ddNo83Q">
-
-
-<!-- ===== FAVICON & ICONS ===== -->
-
-<!-- Primary Favicon (SVG - Modern browsers) -->
-<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=20260525" />
-
-<!-- PNG Fallback (96x96 - Good for most uses) -->
-<link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png?v=20260525" />
-
-<!-- Legacy ICO Fallback (Very old browsers) -->
-<link rel="shortcut icon" href="/favicon.ico?v=20260525" />
-
-<!-- Apple iOS Home Screen -->
-<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20260525" />
-<meta name="apple-mobile-web-app-title" content="MyJournal+" />
-<meta name="apple-mobile-web-app-capable" content="yes" />
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-
-<!-- PWA Manifest -->
-
-<!-- Theme Color (Browser Address Bar) -->
-<meta name="theme-color" content="#7b6cff" />
-  <!-- Google tag (gtag.js) -->
+  <!-- Google Analytics -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-7PCCRP91YV"></script>
+
   <script>
     window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
+
+    function gtag() {
+      dataLayer.push(arguments);
+    }
+
     gtag('js', new Date());
     gtag('config', 'G-7PCCRP91YV');
   </script>
 
   <script src="/lock-check.js" defer></script>
 
+  <!-- Theme initialization -->
+  <script>
+    (function () {
+      try {
+        const stored = localStorage.getItem('mj_theme_active');
+
+        if (!stored) return;
+
+        const preferences = JSON.parse(stored);
+
+        const theme = preferences.theme || 'default';
+        const background = preferences.bgStyle || 'gradient';
+
+        document.documentElement.dataset.mjTheme = theme;
+        document.documentElement.dataset.mjBg = background;
+
+        function applyTheme() {
+          const body = document.body;
+
+          if (!body) return;
+
+          const themes = [
+            'theme-midnight',
+            'theme-sunset',
+            'theme-forest',
+            'theme-rose',
+            'theme-ocean',
+            'theme-aurora',
+            'theme-ember',
+            'theme-lavender',
+            'theme-slate'
+          ];
+
+          const backgrounds = [
+            'bg-style-gradient',
+            'bg-style-mesh',
+            'bg-style-solid',
+            'bg-style-waves',
+            'bg-style-noir'
+          ];
+
+          themes.forEach(themeName => {
+            body.classList.remove(themeName);
+          });
+
+          backgrounds.forEach(backgroundName => {
+            body.classList.remove(backgroundName);
+          });
+
+          if (theme !== 'default') {
+            body.classList.add(`theme-${theme}`);
+          }
+
+          body.classList.add(`bg-style-${background}`);
+        }
+
+        if (document.body) {
+          applyTheme();
+        } else {
+          document.addEventListener('DOMContentLoaded', applyTheme);
+        }
+
+      } catch (error) {
+        console.warn('Theme initialization failed:', error);
+      }
+    })();
+  </script>
+
   <style>
-    /* AI Page Specific Styles */
-    .ai-container {
-      max-width: 1200px;
-      margin: 0 auto;
-      display: grid;
-      grid-template-columns: 1fr 380px;
-      gap: 18px;
-      padding: 18px;
+
+    /* =========================================================
+       AI INSIGHTS — PAGE SYSTEM
+       ========================================================= */
+
+    :root {
+      --ai-purple: #7b6cff;
+      --ai-blue: #4dd3ff;
+      --ai-pink: #f09acb;
+
+      --ai-surface: rgba(255,255,255,.055);
+      --ai-surface-hover: rgba(255,255,255,.085);
+      --ai-border: rgba(255,255,255,.10);
+
+      --ai-text: #f4f3fa;
+      --ai-muted: rgba(255,255,255,.58);
+
+      --ai-radius: 20px;
     }
 
-    .ai-chat {
+    * {
+      box-sizing: border-box;
+    }
+
+    body.page-ai {
+      min-height: 100vh;
+    }
+
+    /* =========================================================
+       HEADER
+       ========================================================= */
+
+    .ai-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+
       display: flex;
-      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+
+      padding: 14px 5%;
+
+      background: rgba(8,10,24,.72);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+
+      border-bottom: 1px solid rgba(255,255,255,.07);
+    }
+
+    .ai-brand {
+      display: flex;
+      align-items: center;
       gap: 12px;
     }
 
-    .chat-messages {
-      flex: 1;
-      min-height: 500px;
-      max-height: 600px;
-      overflow-y: auto;
-      padding: 16px;
+    .ai-brand-mark {
+      width: 40px;
+      height: 40px;
+
+      display: grid;
+      place-items: center;
+
       border-radius: 12px;
-      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
-      border: 1px solid rgba(255,255,255,0.04);
+
+      background:
+        linear-gradient(
+          135deg,
+          var(--ai-purple),
+          var(--ai-blue)
+        );
+
+      box-shadow:
+        0 8px 28px rgba(123,108,255,.25);
+    }
+
+    .ai-brand-mark span {
+      font-size: 20px;
+    }
+
+    .ai-brand-text strong {
+      display: block;
+      font-size: 15px;
+    }
+
+    .ai-brand-text small {
+      color: var(--ai-muted);
+      font-size: 11px;
+    }
+
+    .ai-home {
+      text-decoration: none;
+      padding: 9px 15px;
+      border-radius: 10px;
+
+      color: var(--ai-text);
+
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.08);
+
+      transition: .2s;
+    }
+
+    .ai-home:hover {
+      background: rgba(255,255,255,.11);
+    }
+
+    /* =========================================================
+       MAIN CONTAINER
+       ========================================================= */
+
+    .ai-page {
+      width: min(1400px, 94%);
+      margin: auto;
+
+      padding:
+        34px
+        0
+        70px;
+    }
+
+    /* =========================================================
+       HERO
+       ========================================================= */
+
+    .ai-hero {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+
+      gap: 30px;
+
+      margin-bottom: 24px;
+    }
+
+    .ai-hero-content {
+      max-width: 720px;
+    }
+
+    .ai-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+
+      padding: 6px 10px;
+
+      border-radius: 999px;
+
+      background: rgba(123,108,255,.12);
+      border: 1px solid rgba(123,108,255,.22);
+
+      color: #cfc8ff;
+
+      font-size: 11px;
+      font-weight: 700;
+
+      text-transform: uppercase;
+      letter-spacing: .08em;
+    }
+
+    .ai-hero h1 {
+      margin: 12px 0 8px;
+
+      font-size:
+        clamp(2rem, 5vw, 3.2rem);
+
+      line-height: 1.05;
+
+      letter-spacing: -.045em;
+
+      background:
+        linear-gradient(
+          100deg,
+          #ffffff,
+          #c8c1ff 42%,
+          #65d9ff
+        );
+
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .ai-hero p {
+      margin: 0;
+
+      max-width: 650px;
+
+      color: var(--ai-muted);
+
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    .ai-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .ai-period {
+      padding: 11px 14px;
+
+      border-radius: 12px;
+
+      color: var(--ai-text);
+
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.1);
+
+      outline: none;
+    }
+
+    .ai-generate {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+
+      padding: 11px 16px;
+
+      border: 0;
+      border-radius: 12px;
+
+      cursor: pointer;
+
+      color: #07101f;
+
+      font-weight: 700;
+
+      background:
+        linear-gradient(
+          135deg,
+          var(--ai-purple),
+          var(--ai-blue)
+        );
+
+      box-shadow:
+        0 10px 30px rgba(123,108,255,.2);
+
+      transition: transform .2s, box-shadow .2s;
+    }
+
+    .ai-generate:hover {
+      transform: translateY(-2px);
+
+      box-shadow:
+        0 14px 34px rgba(123,108,255,.28);
+    }
+
+    /* =========================================================
+       DASHBOARD GRID
+       ========================================================= */
+
+    .ai-dashboard {
+      display: grid;
+
+      grid-template-columns:
+        minmax(0, 1fr)
+        320px;
+
+      gap: 18px;
+    }
+
+    .ai-main-column {
       display: flex;
       flex-direction: column;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    .ai-sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+
+      min-width: 0;
+    }
+
+    /* =========================================================
+       CARDS
+       ========================================================= */
+
+    .ai-panel {
+      position: relative;
+
+      padding: 20px;
+
+      border-radius: var(--ai-radius);
+
+      background:
+        linear-gradient(
+          145deg,
+          rgba(255,255,255,.065),
+          rgba(255,255,255,.025)
+        );
+
+      border: 1px solid var(--ai-border);
+
+      box-shadow:
+        0 15px 50px rgba(0,0,0,.18);
+    }
+
+    .ai-panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+
+      gap: 15px;
+
+      margin-bottom: 18px;
+    }
+
+    .ai-panel-title {
+      margin: 0;
+
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .ai-panel-subtitle {
+      margin: 4px 0 0;
+
+      color: var(--ai-muted);
+
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    /* =========================================================
+       OVERVIEW
+       ========================================================= */
+
+    .ai-overview {
+      display: grid;
+
+      grid-template-columns:
+        minmax(0, 1.4fr)
+        repeat(4, minmax(100px, 1fr));
+
+      gap: 12px;
+    }
+
+    .ai-summary {
+      padding: 18px;
+
+      border-radius: 16px;
+
+      background:
+        linear-gradient(
+          135deg,
+          rgba(123,108,255,.18),
+          rgba(77,211,255,.07)
+        );
+
+      border: 1px solid rgba(123,108,255,.18);
+    }
+
+    .ai-summary-label {
+      color: #c9c3ff;
+
+      font-size: 11px;
+      font-weight: 700;
+
+      text-transform: uppercase;
+      letter-spacing: .07em;
+    }
+
+    .ai-summary-text {
+      margin: 10px 0 0;
+
+      color: #fff;
+
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .ai-kpi {
+      padding: 16px;
+
+      border-radius: 16px;
+
+      background: rgba(255,255,255,.035);
+
+      border: 1px solid rgba(255,255,255,.07);
+    }
+
+    .ai-kpi-icon {
+      font-size: 17px;
+      margin-bottom: 10px;
+    }
+
+    .ai-kpi-value {
+      font-size: 22px;
+      font-weight: 800;
+
+      color: #fff;
+    }
+
+    .ai-kpi-label {
+      margin-top: 3px;
+
+      color: var(--ai-muted);
+
+      font-size: 10px;
+    }
+
+    /* =========================================================
+       INSIGHT CARDS
+       ========================================================= */
+
+    .insight-grid {
+      display: grid;
+
+      grid-template-columns:
+        repeat(2, minmax(0, 1fr));
+
+      gap: 12px;
+    }
+
+    .insight-card {
+      position: relative;
+
+      padding: 17px;
+
+      border-radius: 16px;
+
+      background: rgba(255,255,255,.035);
+
+      border: 1px solid rgba(255,255,255,.075);
+
+      transition:
+        transform .2s,
+        background .2s,
+        border-color .2s;
+    }
+
+    .insight-card:hover {
+      transform: translateY(-2px);
+
+      background: rgba(255,255,255,.06);
+
+      border-color:
+        rgba(123,108,255,.3);
+    }
+
+    .insight-icon {
+      width: 36px;
+      height: 36px;
+
+      display: grid;
+      place-items: center;
+
+      margin-bottom: 12px;
+
+      border-radius: 11px;
+
+      background: rgba(123,108,255,.12);
+
+      font-size: 17px;
+    }
+
+    .insight-card h3 {
+      margin: 0 0 6px;
+
+      font-size: 14px;
+    }
+
+    .insight-card p {
+      margin: 0;
+
+      color: var(--ai-muted);
+
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .insight-card .insight-link {
+      display: inline-block;
+
+      margin-top: 12px;
+
+      color: #b9b1ff;
+
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    /* =========================================================
+       MOOD INTELLIGENCE
+       ========================================================= */
+
+    .mood-chart {
+      height: 230px;
+
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      border-radius: 15px;
+
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          rgba(255,255,255,.035),
+          rgba(255,255,255,.035) 1px,
+          transparent 1px,
+          transparent 46px
+        );
+
+      border: 1px solid rgba(255,255,255,.05);
+
+      color: var(--ai-muted);
+
+      font-size: 12px;
+    }
+
+    .mood-summary {
+      display: grid;
+
+      grid-template-columns:
+        repeat(3, 1fr);
+
+      gap: 10px;
+
+      margin-top: 12px;
+    }
+
+    .mood-stat {
+      padding: 12px;
+
+      border-radius: 12px;
+
+      background: rgba(255,255,255,.035);
+    }
+
+    .mood-stat strong {
+      display: block;
+
+      font-size: 17px;
+    }
+
+    .mood-stat span {
+      color: var(--ai-muted);
+
+      font-size: 10px;
+    }
+
+    /* =========================================================
+       RECOMMENDATIONS
+       ========================================================= */
+
+    .recommendation {
+      display: flex;
+
+      gap: 13px;
+
+      padding: 15px;
+
+      border-radius: 14px;
+
+      background:
+        linear-gradient(
+          100deg,
+          rgba(123,108,255,.09),
+          rgba(77,211,255,.035)
+        );
+
+      border: 1px solid rgba(123,108,255,.14);
+    }
+
+    .recommendation-icon {
+      width: 34px;
+      height: 34px;
+
+      flex-shrink: 0;
+
+      display: grid;
+      place-items: center;
+
+      border-radius: 10px;
+
+      background: rgba(123,108,255,.15);
+    }
+
+    .recommendation h3 {
+      margin: 0 0 5px;
+
+      font-size: 13px;
+    }
+
+    .recommendation p {
+      margin: 0;
+
+      color: var(--ai-muted);
+
+      font-size: 12px;
+
+      line-height: 1.55;
+    }
+
+    .recommendation-actions {
+      display: flex;
+
+      gap: 7px;
+
+      margin-top: 10px;
+    }
+
+    .recommendation-actions button {
+      padding: 7px 10px;
+
+      border-radius: 8px;
+
+      background: rgba(255,255,255,.05);
+
+      border: 1px solid rgba(255,255,255,.08);
+
+      color: var(--ai-text);
+
+      font-size: 10px;
+
+      cursor: pointer;
+    }
+
+    /* =========================================================
+       THEMES
+       ========================================================= */
+
+    .theme-list {
+      display: flex;
+
+      flex-direction: column;
+
+      gap: 9px;
+    }
+
+    .theme-row {
+      display: grid;
+
+      grid-template-columns:
+        1fr
+        60px
+        65px;
+
+      align-items: center;
+
+      gap: 10px;
+
+      padding: 9px 0;
+
+      border-bottom:
+        1px solid rgba(255,255,255,.05);
+    }
+
+    .theme-row:last-child {
+      border-bottom: 0;
+    }
+
+    .theme-name {
+      font-size: 12px;
+    }
+
+    .theme-frequency {
+      color: var(--ai-muted);
+
+      text-align: right;
+
+      font-size: 10px;
+    }
+
+    .theme-trend {
+      text-align: right;
+
+      font-size: 11px;
+
+      color: #8de8bd;
+    }
+
+    /* =========================================================
+       CHAT
+       ========================================================= */
+
+    .ai-chat-panel {
+      overflow: hidden;
+
+      padding: 0;
+    }
+
+    .ai-chat-header {
+      display: flex;
+
+      justify-content: space-between;
+      align-items: center;
+
+      padding: 18px 20px;
+
+      border-bottom:
+        1px solid rgba(255,255,255,.07);
+    }
+
+    .ai-chat-title {
+      display: flex;
+
+      align-items: center;
+
+      gap: 10px;
+    }
+
+    .ai-status {
+      width: 8px;
+      height: 8px;
+
+      border-radius: 50%;
+
+      background: #5ee0a4;
+
+      box-shadow:
+        0 0 0 4px rgba(94,224,164,.1);
+    }
+
+    .chat-messages {
+      min-height: 430px;
+      max-height: 580px;
+
+      overflow-y: auto;
+
+      padding: 20px;
+
+      display: flex;
+      flex-direction: column;
+
       gap: 12px;
     }
 
     .message {
       display: flex;
-      gap: 12px;
-      animation: slideIn 0.3s ease;
+
+      gap: 10px;
+
+      animation: messageIn .25s ease;
     }
 
-    @keyframes slideIn {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
+    @keyframes messageIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
     }
 
     .message.user {
       justify-content: flex-end;
     }
 
-    .message.assistant {
+    .message.assistant,
+    .message.system {
       justify-content: flex-start;
     }
 
     .message-content {
-      max-width: 75%;
-      padding: 12px 16px;
-      border-radius: 12px;
-      line-height: 1.5;
-      word-wrap: break-word;
+      max-width: 78%;
+
+      padding: 12px 15px;
+
+      border-radius: 14px;
+
+      font-size: 13px;
+
+      line-height: 1.6;
+
+      word-break: break-word;
     }
 
     .message.user .message-content {
-      background: linear-gradient(90deg, var(--accent), var(--accent-2));
-      color: #041025;
+      background:
+        linear-gradient(
+          135deg,
+          var(--ai-purple),
+          var(--ai-blue)
+        );
+
+      color: #07101f;
+
       font-weight: 600;
+
+      border-bottom-right-radius: 4px;
     }
 
     .message.assistant .message-content {
-      background: rgba(255,255,255,0.06);
-      color: var(--text-main);
-      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(255,255,255,.055);
+
+      color: var(--ai-text);
+
+      border: 1px solid rgba(255,255,255,.07);
+
+      border-bottom-left-radius: 4px;
     }
 
     .message.system .message-content {
-      background: linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
-      color: var(--text-muted);
-      font-size: 13px;
-      text-align: center;
       width: 100%;
       max-width: 100%;
-      border: 1px solid rgba(255,255,255,0.04);
+
+      background: rgba(123,108,255,.08);
+
+      border:
+        1px solid rgba(123,108,255,.15);
+
+      color: var(--ai-muted);
+
+      text-align: center;
+
+      font-size: 11px;
     }
 
-    .typing-indicator {
+    /* =========================================================
+       CHAT INPUT
+       ========================================================= */
+
+    .chat-input-area {
       display: flex;
-      gap: 6px;
-      align-items: center;
-      padding: 12px 16px;
+
+      gap: 9px;
+
+      padding: 15px;
+
+      border-top:
+        1px solid rgba(255,255,255,.07);
+
+      background:
+        rgba(0,0,0,.12);
     }
 
-    .typing-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--accent-2);
-      animation: typingBounce 1.4s infinite;
-    }
-
-    .typing-dot:nth-child(2) {
-      animation-delay: 0.2s;
-    }
-
-    .typing-dot:nth-child(3) {
-      animation-delay: 0.4s;
-    }
-
-    @keyframes typingBounce {
-      0%, 60%, 100% { transform: translateY(0); opacity: 0.7; }
-      30% { transform: translateY(-10px); opacity: 1; }
-    }
-
-    .input-area {
-      display: flex;
-      gap: 10px;
-      align-items: flex-end;
-    }
-
-    .input-area textarea {
+    .chat-input-area textarea {
       flex: 1;
-      min-height: 50px;
+
+      min-height: 48px;
       max-height: 120px;
-      padding: 12px 14px;
-      resize: vertical;
+
+      resize: none;
+
+      padding: 13px 14px;
+
+      border-radius: 13px;
+
+      background: rgba(255,255,255,.045);
+
+      border:
+        1px solid rgba(255,255,255,.09);
+
+      color: #fff;
+
+      font-family: inherit;
+
+      outline: none;
     }
 
-    .input-area button {
-      padding: 10px 16px;
-      height: 50px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+    .chat-input-area textarea:focus {
+      border-color:
+        rgba(123,108,255,.55);
+
+      box-shadow:
+        0 0 0 3px rgba(123,108,255,.1);
     }
 
-    .ai-sidebar {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
+    .chat-send {
+      width: 48px;
+      height: 48px;
+
+      flex-shrink: 0;
+
+      border: 0;
+
+      border-radius: 13px;
+
+      cursor: pointer;
+
+      background:
+        linear-gradient(
+          135deg,
+          var(--ai-purple),
+          var(--ai-blue)
+        );
+
+      color: #06101d;
     }
 
-    .ai-card {
-      padding: 16px;
-      border-radius: 12px;
-      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
-      border: 1px solid rgba(255,255,255,0.04);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .ai-card h4 {
-      margin: 0;
-      color: var(--accent-2);
-      font-size: 14px;
-      font-weight: 700;
-    }
-
-    .ai-card p {
-      margin: 0;
-      color: var(--text-muted);
-      font-size: 13px;
-      line-height: 1.4;
-    }
+    /* =========================================================
+       QUICK PROMPTS
+       ========================================================= */
 
     .quick-prompts {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+      display: grid;
+
+      grid-template-columns:
+        1fr;
+
+      gap: 7px;
     }
 
     .quick-btn {
-      padding: 8px 12px;
-      border-radius: 8px;
-      border: 1px solid rgba(255,255,255,0.08);
-      background: rgba(255,255,255,0.02);
-      color: var(--text-muted);
-      cursor: pointer;
-      font-size: 12px;
+      display: flex;
+
+      align-items: center;
+
+      gap: 8px;
+
+      width: 100%;
+
+      padding: 10px 11px;
+
+      border-radius: 10px;
+
+      background: rgba(255,255,255,.035);
+
+      border:
+        1px solid rgba(255,255,255,.07);
+
+      color: var(--ai-muted);
+
       text-align: left;
-      transition: all 0.2s;
+
+      font-size: 11px;
       font-weight: 600;
+
+      cursor: pointer;
+
+      transition: .2s;
     }
 
     .quick-btn:hover {
-      background: linear-gradient(90deg, rgba(124,92,255,0.08), rgba(68,217,255,0.03));
-      color: var(--accent-2);
-      transform: translateX(4px);
+      background:
+        rgba(123,108,255,.11);
+
+      border-color:
+        rgba(123,108,255,.25);
+
+      color: #d5d0ff;
+
+      transform: translateX(2px);
     }
+
+    /* =========================================================
+       FAQ
+       ========================================================= */
 
     .faq-section {
       display: flex;
+
       flex-direction: column;
-      gap: 8px;
+
+      gap: 7px;
     }
 
     .faq-item {
-      background: rgba(255,255,255,0.02);
-      border: 1px solid rgba(255,255,255,0.04);
-      border-radius: 8px;
-      padding: 10px;
+      padding: 10px 11px;
+
+      border-radius: 10px;
+
+      background: rgba(255,255,255,.035);
+
+      border:
+        1px solid rgba(255,255,255,.06);
+
       cursor: pointer;
-      transition: all 0.2s;
+
+      transition: .2s;
     }
 
     .faq-item:hover {
-      background: rgba(255,255,255,0.04);
-      border-color: rgba(124,92,255,0.2);
+      background:
+        rgba(123,108,255,.1);
+
+      border-color:
+        rgba(123,108,255,.22);
     }
 
     .faq-item strong {
-      color: var(--accent-2);
-      font-size: 12px;
+      display: block;
+
+      font-size: 11px;
+
+      margin-bottom: 3px;
     }
 
     .faq-item p {
       margin: 0;
-      font-size: 12px;
-      color: var(--text-muted);
+
+      color: var(--ai-muted);
+
+      font-size: 10px;
     }
+
+    /* =========================================================
+       CHAT STATISTICS
+       ========================================================= */
 
     .ai-stats {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+
+      grid-template-columns:
+        1fr 1fr;
+
       gap: 8px;
     }
 
     .stat-box {
-      padding: 10px;
-      border-radius: 8px;
-      background: rgba(255,255,255,0.02);
-      border: 1px solid rgba(255,255,255,0.04);
-      text-align: center;
+      padding: 13px;
+
+      border-radius: 12px;
+
+      background: rgba(255,255,255,.035);
+
+      border:
+        1px solid rgba(255,255,255,.06);
     }
 
     .stat-box .value {
-      font-size: 18px;
+      font-size: 20px;
+
       font-weight: 800;
-      color: var(--accent-2);
+
+      color: #c8c1ff;
     }
 
     .stat-box .label {
-      font-size: 11px;
-      color: var(--text-muted);
-      margin-top: 4px;
+      margin-top: 2px;
+
+      color: var(--ai-muted);
+
+      font-size: 10px;
     }
 
-    .insights-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 10px;
-      border-radius: 999px;
-      background: linear-gradient(90deg, var(--accent), var(--accent-2));
-      color: #041025;
-      font-weight: 700;
-      font-size: 12px;
-    }
+    /* =========================================================
+       CLEAR CHAT
+       ========================================================= */
 
-    .loading-spinner {
-      display: inline-block;
-      width: 16px;
-      height: 16px;
-      border: 2px solid rgba(255,255,255,0.2);
-      border-top-color: var(--accent-2);
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
-    }
-
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
-
-    .error-message {
-      background: linear-gradient(90deg, rgba(255,107,107,0.1), rgba(255,138,107,0.08));
-      border: 1px solid rgba(255,107,107,0.2);
-      color: #ffb3b3;
-      padding: 12px 14px;
-      border-radius: 8px;
-      font-size: 13px;
-    }
-
-    .success-message {
-      background: linear-gradient(90deg, rgba(61,220,151,0.1), rgba(61,220,151,0.08));
-      border: 1px solid rgba(61,220,151,0.2);
-      color: #a7f3d0;
-      padding: 12px 14px;
-      border-radius: 8px;
-      font-size: 13px;
-    }
-
-    /* Clear chat button */
     .clear-chat-btn {
       width: 100%;
-      padding: 10px;
-      border-radius: 8px;
-      border: 1px solid rgba(255,107,107,0.2);
-      background: rgba(255,107,107,0.08);
-      color: #ffb3b3;
+
+      padding: 11px;
+
+      border-radius: 11px;
+
+      background:
+        rgba(239,68,68,.08);
+
+      border:
+        1px solid rgba(239,68,68,.15);
+
+      color: #fca5a5;
+
+      font-size: 11px;
+
       cursor: pointer;
-      font-weight: 600;
-      font-size: 13px;
-      transition: all 0.2s;
+
+      transition: .2s;
     }
 
     .clear-chat-btn:hover {
-      background: rgba(255,107,107,0.12);
-      border-color: rgba(255,107,107,0.3);
+      background:
+        rgba(239,68,68,.14);
     }
 
-    @media (max-width: 960px) {
-      .ai-container {
+    /* =========================================================
+       FOOTER
+       ========================================================= */
+
+    .ai-footer {
+      padding: 25px 0 0;
+
+      text-align: center;
+
+      color: var(--ai-muted);
+
+      font-size: 11px;
+    }
+
+    .ai-footer a {
+      color: inherit;
+    }
+
+    /* =========================================================
+       RESPONSIVE
+       ========================================================= */
+
+    @media (max-width: 1100px) {
+
+      .ai-overview {
+        grid-template-columns:
+          1fr 1fr 1fr;
+      }
+
+      .ai-summary {
+        grid-column: span 3;
+      }
+
+    }
+
+    @media (max-width: 900px) {
+
+      .ai-dashboard {
         grid-template-columns: 1fr;
       }
+
       .ai-sidebar {
-        order: -1;
+        display: grid;
+
+        grid-template-columns:
+          repeat(2, minmax(0, 1fr));
       }
+
+      .ai-sidebar > *:last-child {
+        grid-column: span 2;
+      }
+
+      .ai-hero {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
     }
 
-    @media (max-width: 480px) {
+    @media (max-width: 650px) {
+
+      .ai-page {
+        width: 92%;
+        padding-top: 24px;
+      }
+
+      .ai-header {
+        padding-left: 4%;
+        padding-right: 4%;
+      }
+
+      .ai-brand-text small {
+        display: none;
+      }
+
+      .ai-overview {
+        grid-template-columns:
+          1fr 1fr;
+      }
+
+      .ai-summary {
+        grid-column: span 2;
+      }
+
+      .insight-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .ai-sidebar {
+        grid-template-columns: 1fr;
+      }
+
+      .ai-sidebar > *:last-child {
+        grid-column: auto;
+      }
+
+      .ai-controls {
+        width: 100%;
+      }
+
+      .ai-period,
+      .ai-generate {
+        flex: 1;
+      }
+
       .message-content {
-        max-width: 100%;
+        max-width: 90%;
       }
+
+      .mood-summary {
+        grid-template-columns: 1fr;
+      }
+
+    }
+
+    @media (max-width: 420px) {
+
+      .ai-overview {
+        grid-template-columns: 1fr;
+      }
+
+      .ai-summary {
+        grid-column: auto;
+      }
+
+      .ai-hero h1 {
+        font-size: 2rem;
+      }
+
+      .ai-chat-header {
+        padding: 15px;
+      }
+
       .chat-messages {
-        min-height: 300px;
-        max-height: 400px;
+        padding: 14px;
       }
+
     }
-  
-    /* Enhanced AI Insights UI */
-    .ai-page-hero {
-      padding: 20px 18px 8px;
-      max-width: 1200px;
-      margin: 0 auto;
-    }
-    .ai-page-hero h1 {
-      font-size: 1.65rem;
-      font-weight: 800;
-      margin: 0 0 6px;
-      background: linear-gradient(90deg, #c4b5fd, #4dd3ff, #f9a8d4);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-    }
-    .ai-page-hero p { color: var(--muted, rgba(255,255,255,.55)); margin: 0; font-size: .95rem; }
-    .ai-container {
-      max-width: 1200px;
-      margin: 0 auto;
-      display: grid;
-      grid-template-columns: 1fr 340px;
-      gap: 20px;
-      padding: 12px 18px 28px;
-    }
-    @media (max-width: 900px) {
-      .ai-container { grid-template-columns: 1fr; }
-    }
-    .ai-chat {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      min-height: 560px;
-      background: linear-gradient(165deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
-      border: 1px solid rgba(255,255,255,0.1);
-      border-radius: 18px;
-      padding: 14px;
-      box-shadow: 0 12px 40px rgba(0,0,0,.25);
-    }
-    .chat-messages {
-      flex: 1;
-      min-height: 420px;
-      max-height: min(62vh, 640px);
-      overflow-y: auto;
-      padding: 14px;
-      border-radius: 14px;
-      background: rgba(0,0,0,0.2);
-      border: 1px solid rgba(255,255,255,0.05);
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      scrollbar-width: thin;
-    }
-    .message { display: flex; gap: 10px; animation: slideIn 0.28s ease; }
-    @keyframes slideIn {
-      from { opacity: 0; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .message.user { justify-content: flex-end; }
-    .message.assistant, .message.system { justify-content: flex-start; }
-    .message-content {
-      max-width: 82%;
-      padding: 12px 16px;
-      border-radius: 14px;
-      line-height: 1.55;
-      word-wrap: break-word;
-      font-size: 0.95rem;
-    }
-    .message.user .message-content {
-      background: linear-gradient(135deg, #7b6cff, #4dd3ff);
-      color: #041025;
-      font-weight: 600;
-      border-bottom-right-radius: 4px;
-    }
-    .message.assistant .message-content {
-      background: rgba(255,255,255,0.08);
-      color: var(--text-main, #f1f0f7);
-      border: 1px solid rgba(255,255,255,0.06);
-      border-bottom-left-radius: 4px;
-    }
-    .message.system .message-content {
-      background: rgba(123,108,255,0.12);
-      border: 1px solid rgba(123,108,255,0.25);
-      color: #e0e7ff;
-      max-width: 100%;
-    }
-    .input-area, .chat-input-row {
-      display: flex;
-      gap: 10px;
-      align-items: flex-end;
-      padding-top: 4px;
-    }
-    .input-area textarea, .chat-input-row textarea {
-      flex: 1;
-      min-height: 48px;
-      max-height: 120px;
-      resize: none;
-      border-radius: 14px;
-      border: 1px solid rgba(255,255,255,0.12);
-      background: rgba(0,0,0,0.25);
-      color: #fff;
-      padding: 12px 14px;
-      font-family: inherit;
-      font-size: 0.95rem;
-      outline: none;
-      transition: border-color .2s, box-shadow .2s;
-    }
-    .input-area textarea:focus, .chat-input-row textarea:focus {
-      border-color: rgba(123,108,255,0.6);
-      box-shadow: 0 0 0 3px rgba(123,108,255,0.2);
-    }
-    .input-area #sendBtn, .chat-input-row #sendBtn {
-      height: 48px;
-      min-width: 48px;
-      border-radius: 14px;
-      border: none;
-      cursor: pointer;
-      background: linear-gradient(135deg, #7b6cff, #4dd3ff);
-      color: #041025;
-      font-weight: 700;
-      padding: 0 16px;
-      transition: transform .15s, opacity .15s;
-    }
-    .input-area #sendBtn:hover, .chat-input-row #sendBtn:hover { transform: translateY(-1px); }
-    .input-area #sendBtn:disabled, .chat-input-row #sendBtn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .typing-indicator { display: flex; gap: 5px; padding: 8px 4px; }
-    .typing-dot {
-      width: 8px; height: 8px; border-radius: 50%;
-      background: #a5b4fc;
-      animation: bounce 1.2s infinite ease-in-out;
-    }
-    .typing-dot:nth-child(2) { animation-delay: .15s; }
-    .typing-dot:nth-child(3) { animation-delay: .3s; }
-    @keyframes bounce {
-      0%, 80%, 100% { transform: translateY(0); opacity: .4; }
-      40% { transform: translateY(-6px); opacity: 1; }
-    }
-    .error-message, .success-message {
-      padding: 10px 14px; border-radius: 10px; font-size: .9rem;
-    }
-    .error-message { background: rgba(239,68,68,.15); color: #fca5a5; border: 1px solid rgba(239,68,68,.3); }
-    .success-message { background: rgba(16,185,129,.12); color: #6ee7b7; border: 1px solid rgba(16,185,129,.25); }
-    .ai-sidebar {
-      display: flex; flex-direction: column; gap: 14px;
-    }
-    .ai-stat-card, .ai-side-card {
-      background: linear-gradient(165deg, rgba(255,255,255,0.07), rgba(255,255,255,0.02));
-      border: 1px solid rgba(255,255,255,0.1);
-      border-radius: 16px;
-      padding: 16px;
-    }
-    .ai-stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .ai-stat-grid .kpi { text-align: center; padding: 12px 8px; border-radius: 12px; background: rgba(0,0,0,.2); }
-    .ai-stat-grid .kpi strong { display: block; font-size: 1.4rem; color: #c4b5fd; }
-    .ai-stat-grid .kpi span { font-size: .75rem; color: rgba(255,255,255,.5); }
-    .faq-item {
-      cursor: pointer;
-      padding: 10px 12px;
-      border-radius: 10px;
-      margin-bottom: 6px;
-      background: rgba(255,255,255,0.04);
-      border: 1px solid transparent;
-      transition: background .15s, border-color .15s;
-    }
-    .faq-item:hover {
-      background: rgba(123,108,255,0.12);
-      border-color: rgba(123,108,255,0.3);
-    }
-    .faq-item strong { display: block; font-size: .88rem; margin-bottom: 2px; }
-    .faq-item p { margin: 0; font-size: .78rem; color: rgba(255,255,255,.45); }
-    .clear-chat-btn {
-      width: 100%;
-      padding: 12px;
-      border-radius: 12px;
-      border: 1px solid rgba(255,255,255,0.1);
-      background: rgba(239,68,68,0.12);
-      color: #fca5a5;
-      cursor: pointer;
-      font-weight: 600;
-      transition: background .15s;
-    }
-    .clear-chat-btn:hover { background: rgba(239,68,68,0.22); }
 
   </style>
-<script>
-(function(){try{var g=localStorage.getItem('mj_theme_active');if(!g)return;var p=JSON.parse(g);var t=p.theme||'default',b=p.bgStyle||'gradient';
-document.documentElement.dataset.mjTheme=t;document.documentElement.dataset.mjBg=b;
-var css='body.theme-ready{}';
-// apply classes as soon as body exists
-function apply(){var body=document.body;if(!body)return;['theme-midnight','theme-sunset','theme-forest','theme-rose','theme-ocean','theme-aurora','theme-ember','theme-lavender','theme-slate','bg-style-gradient','bg-style-mesh','bg-style-solid','bg-style-waves','bg-style-noir'].forEach(function(c){body.classList.remove(c)});if(t&&t!=='default')body.classList.add('theme-'+t);body.classList.add('bg-style-'+b);}
-if(document.body)apply();else document.addEventListener('DOMContentLoaded',apply);
-}catch(e){}})();
-</script>
-
-  <link rel="manifest" href="/manifest.webmanifest">
-  <meta name="theme-color" content="#7b6cff">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="apple-touch-icon" href="/icons/icon-192.png">
-
-<meta name="robots" content="noindex,follow">
-<link rel="canonical" href="https://myjournalplus.com/ai-insights">
 </head>
+
+
 <body class="page-ai">
-  <header class="app-header glass">
-    <div class="header-left">
-      <h1 class="logo-title small">MyJournal+</h1>
-      <p class="site-desc small">AI-Powered MyJournal+ Assistant — Analyze, Reflect, Grow</p>
-    </div>
-    <div class="header-right">
-      <a href="home" class="btn">Home</a>
-    </div>
-  </header>
-<div class="insights-badge">
-        </div>
-  <main class="app-main" style="max-width:1400px;margin:0 auto;padding:0">
-    <div class="ai-container">
-      <!-- Main Chat Area -->
-      <div class="ai-chat">
-        <div class="welcome glass" style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
-          <div>
-            <h2 style="margin:0">MyJournal+ AI Assistant</h2>
-            <p class="sub" style="margin:4px 0">Chat with AI about your entries, moods, and get personalized insights</p>
-          </div>
-          <div class="insights-badge">
-            <span>🤖</span>
-            <span>Powered by MyJournal+</span>
-          </div>
-        </div>
 
-        <div class="chat-messages" id="chatMessages" role="log" aria-label="Chat messages">
-          <div class="message system">
-            <div class="message-content">
-              👋 Welcome to your AI MyJournal+ Assistant! I'm here to help you analyze your entries, understand your moods, and provide personalized insights for your mental wellbeing.
-            </div>
-          </div>
-        </div>
+  <!-- =======================================================
+       HEADER
+       ======================================================= -->
 
-        <div class="input-area chat-input-row">
-          <textarea id="userInput" placeholder="Ask me anything about your entries, moods, or wellbeing... (Enter to send, Shift+Enter for new line)" aria-label="Message input"></textarea>
-          <button id="sendBtn" class="btn primary" title="Send message" aria-label="Send message">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="22" y1="2" x2="11" y2="13"></line>
-              <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-            </svg>
-          </button>
-        </div>
+  <header class="ai-header">
+
+    <div class="ai-brand">
+
+      <div class="ai-brand-mark">
+        <span>✦</span>
       </div>
 
-      <!-- Sidebar -->
-      <aside class="ai-sidebar">
-        <!-- Quick Stats -->
-        <div class="ai-card">
-          <h4>📊 Your Journal Summary</h4>
-          <div class="ai-stats">
-            <div class="stat-box">
-              <div class="value" id="totalEntries">0</div>
-              <div class="label">Entries</div>
-            </div>
-            <div class="stat-box">
-              <div class="value" id="totalMoods">0</div>
-              <div class="label">Moods Logged</div>
-            </div>
-          </div>
-        </div>
+      <div class="ai-brand-text">
+        <strong>MyJournal+</strong>
+        <small>AI Insights</small>
+      </div>
 
-        <!-- Quick Prompts -->
-        <div class="ai-card">
-          <h4>⚡ Quick Prompts</h4>
-          <div class="quick-prompts">
-            <button class="quick-btn" data-prompt="Analyze my entries and identify the main themes or recurring topics I write about.">📍 Find My Themes</button>
-            <button class="quick-btn" data-prompt="Based on my mood logs, what patterns do you notice? Any suggestions?">📈 Analyze My Moods</button>
-            <button class="quick-btn" data-prompt="What are some practical suggestions to improve my wellbeing based on my entries?">💡 Suggestions</button>
-            <button class="quick-btn" data-prompt="Write me a supportive message based on my recent entries.">💌 Encouragement</button>
-            <button class="quick-btn" data-prompt="What are the main factors affecting my mental health based on my journal?">🎯 Key Factors</button>
-          </div>
-        </div>
-
-        <!-- FAQ Section -->
-        <div class="ai-card">
-          <h4>❓ Common Questions</h4>
-          <div class="faq-section">
-            <div class="faq-item" data-faq="How can journaling help my mental health?">
-              <strong>Q: Benefits of journaling?</strong>
-              <p>Click to learn more</p>
-            </div>
-            <div class="faq-item" data-faq="What should I do if I'm feeling overwhelmed?">
-              <strong>Q: Feeling overwhelmed?</strong>
-              <p>Click to learn more</p>
-            </div>
-            <div class="faq-item" data-faq="How do I identify my mood triggers?">
-              <strong>Q: Mood triggers?</strong>
-              <p>Click to learn more</p>
-            </div>
-            <div class="faq-item" data-faq="What are some daily practices for better mental health?">
-              <strong>Q: Daily practices?</strong>
-              <p>Click to learn more</p>
-            </div>
-            <div class="faq-item" data-faq="How can I track progress in my mental health journey?">
-              <strong>Q: Track progress?</strong>
-              <p>Click to learn more</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Clear Chat -->
-        <button class="clear-chat-btn" id="clearChatBtn">🗑️ Clear Chat History</button>
-      </aside>
     </div>
-  </main>
 
-  <footer style="width:95%;display:inline;justify-content:space-between;text-align:center;align-items:center;margin-top:10px">
-      <div><a href="about" class="tiny-link">About</a> · <a href="terms" class="tiny-link">Terms</a> · <a href="privacy" class="tiny-link">Privacy</a> </br> <a href="/updates">Download Android App </a> </div> 
-      <div class="app-footer">Celma - 2026</div>
+    <a href="home" class="ai-home">
+      Home
+    </a>
+
+  </header>
+
+
+  <!-- =======================================================
+       MAIN
+       ======================================================= -->
+
+  <main class="ai-page">
+
+    <!-- HERO -->
+
+    <section class="ai-hero">
+
+      <div class="ai-hero-content">
+
+        <span class="ai-eyebrow">
+          ✦ Personal Intelligence
+        </span>
+
+        <h1>
+          Understand your journey.
+        </h1>
+
+        <p>
+          MyJournal+ AI analyzes your reflections and mood patterns
+          to help you understand yourself, recognize recurring themes,
+          and reflect with greater clarity.
+        </p>
+
+      </div>
+
+
+      <div class="ai-controls">
+
+        <select class="ai-period" id="insightPeriod">
+          <option value="7">Last 7 days</option>
+          <option value="30" selected>Last 30 days</option>
+          <option value="90">Last 90 days</option>
+          <option value="all">All time</option>
+        </select>
+
+        <button
+          class="ai-generate"
+          id="generateInsightsBtn"
+          type="button">
+
+          <span>✦</span>
+          Generate Insights
+
+        </button>
+
+      </div>
+
+    </section>
+
+
+    <!-- =====================================================
+         DASHBOARD
+         ===================================================== -->
+
+    <section class="ai-dashboard">
+
+
+      <!-- ===================================================
+           MAIN COLUMN
+           =================================================== -->
+
+      <div class="ai-main-column">
+
+
+        <!-- ===============================================
+             OVERVIEW
+             =============================================== -->
+
+        <section class="ai-panel">
+
+          <div class="ai-panel-header">
+
+            <div>
+              <h2 class="ai-panel-title">
+                Your personal overview
+              </h2>
+
+              <p class="ai-panel-subtitle">
+                A snapshot of what your journal is telling you.
+              </p>
+            </div>
+
+            <span class="ai-eyebrow">
+              AI Analysis
+            </span>
+
+          </div>
+
+
+          <div class="ai-overview">
+
+
+            <div class="ai-summary">
+
+              <div class="ai-summary-label">
+                Your journey in perspective
+              </div>
+
+              <p
+                class="ai-summary-text"
+                id="aiSummary">
+
+                Your personalized AI summary will appear here
+                after your journal is analyzed.
+
+              </p>
+
+            </div>
+
+
+            <div class="ai-kpi">
+
+              <div class="ai-kpi-icon">
+                🧠
+              </div>
+
+              <div
+                class="ai-kpi-value"
+                id="moodStability">
+
+                —
+
+              </div>
+
+              <div class="ai-kpi-label">
+                Mood stability
+              </div>
+
+            </div>
+
+
+            <div class="ai-kpi">
+
+              <div class="ai-kpi-icon">
+                📔
+              </div>
+
+              <div
+                class="ai-kpi-value"
+                id="journalConsistency">
+
+                —
+
+              </div>
+
+              <div class="ai-kpi-label">
+                Journal consistency
+              </div>
+
+            </div>
+
+
+            <div class="ai-kpi">
+
+              <div class="ai-kpi-icon">
+                🌱
+              </div>
+
+              <div
+                class="ai-kpi-value"
+                id="growthScore">
+
+                —
+
+              </div>
+
+              <div class="ai-kpi-label">
+                Growth signal
+              </div>
+
+            </div>
+
+
+            <div class="ai-kpi">
+
+              <div class="ai-kpi-icon">
+                😊
+              </div>
+
+              <div
+                class="ai-kpi-value"
+                id="overallMood">
+
+                —
+
+              </div>
+
+              <div class="ai-kpi-label">
+                Overall mood
+              </div>
+
+            </div>
+
+          </div>
+
+        </section>
+
+
+        <!-- ===============================================
+             KEY INSIGHTS
+             =============================================== -->
+
+        <section class="ai-panel">
+
+          <div class="ai-panel-header">
+
+            <div>
+              <h2 class="ai-panel-title">
+                Key insights
+              </h2>
+
+              <p class="ai-panel-subtitle">
+                Patterns discovered across your reflections.
+              </p>
+            </div>
+
+          </div>
+
+
+          <div class="insight-grid">
+
+
+            <article class="insight-card">
+
+              <div class="insight-icon">
+                🧠
+              </div>
+
+              <h3>
+                Emotional pattern
+              </h3>
+
+              <p id="emotionalInsight">
+                Your emotional patterns will appear here after
+                analysis.
+              </p>
+
+              <span class="insight-link">
+                View analysis →
+              </span>
+
+            </article>
+
+
+            <article class="insight-card">
+
+              <div class="insight-icon">
+                🔄
+              </div>
+
+              <h3>
+                Recurring themes
+              </h3>
+
+              <p id="themesInsight">
+                AI will identify topics that frequently appear
+                in your journal.
+              </p>
+
+              <span class="insight-link">
+                Explore themes →
+              </span>
+
+            </article>
+
+
+            <article class="insight-card">
+
+              <div class="insight-icon">
+                📈
+              </div>
+
+              <h3>
+                Mood patterns
+              </h3>
+
+              <p id="moodInsight">
+                Your mood trends and notable changes will
+                appear here.
+              </p>
+
+              <span class="insight-link">
+                Analyze mood →
+              </span>
+
+            </article>
+
+
+            <article class="insight-card">
+
+              <div class="insight-icon">
+                🌱
+              </div>
+
+              <h3>
+                Personal growth
+              </h3>
+
+              <p id="growthInsight">
+                AI will highlight changes and potential
+                growth patterns over time.
+              </p>
+
+              <span class="insight-link">
+                View growth →
+              </span>
+
+            </article>
+
+
+          </div>
+
+        </section>
+
+
+        <!-- ===============================================
+             MOOD INTELLIGENCE
+             =============================================== -->
+
+        <section class="ai-panel">
+
+          <div class="ai-panel-header">
+
+            <div>
+              <h2 class="ai-panel-title">
+                Mood intelligence
+              </h2>
+
+              <p class="ai-panel-subtitle">
+                Understand how your emotional patterns change
+                over time.
+              </p>
+            </div>
+
+            <span id="moodTrendLabel">
+              —
+            </span>
+
+          </div>
+
+
+          <div
+            class="mood-chart"
+            id="moodChart">
+
+            Mood visualization will appear here.
+
+          </div>
+
+
+          <div class="mood-summary">
+
+            <div class="mood-stat">
+
+              <strong id="averageMood">
+                —
+              </strong>
+
+              <span>
+                Average mood
+              </span>
+
+            </div>
+
+
+            <div class="mood-stat">
+
+              <strong id="positiveMood">
+                —
+              </strong>
+
+              <span>
+                Positive entries
+              </span>
+
+            </div>
+
+
+            <div class="mood-stat">
+
+              <strong id="moodVariation">
+                —
+              </strong>
+
+              <span>
+                Mood variation
+              </span>
+
+            </div>
+
+          </div>
+
+        </section>
+
+
+        <!-- ===============================================
+             RECOMMENDATIONS
+             =============================================== -->
+
+        <section class="ai-panel">
+
+          <div class="ai-panel-header">
+
+            <div>
+              <h2 class="ai-panel-title">
+                AI recommendations
+              </h2>
+
+              <p class="ai-panel-subtitle">
+                Practical reflection ideas based on your journal.
+              </p>
+            </div>
+
+          </div>
+
+
+          <div id="recommendations">
+
+            <div class="recommendation">
+
+              <div class="recommendation-icon">
+                💡
+              </div>
+
+              <div>
+
+                <h3>
+                  Your recommendations will appear here
+                </h3>
+
+                <p>
+                  Generate an analysis to receive personalized
+                  reflection suggestions based on your journal.
+                </p>
+
+                <div class="recommendation-actions">
+
+                  <button type="button">
+                    Write reflection
+                  </button>
+
+                  <button type="button">
+                    Create reminder
+                  </button>
+
+                </div>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </section>
+
+
+        <!-- ===============================================
+             ASK AI
+             =============================================== -->
+
+        <section class="ai-panel ai-chat-panel">
+
+
+          <div class="ai-chat-header">
+
+            <div class="ai-chat-title">
+
+              <span class="ai-status"></span>
+
+              <div>
+
+                <strong>
+                  Ask MyJournal+ AI
+                </strong>
+
+                <div
+                  style="
+                    color:var(--ai-muted);
+                    font-size:10px;
+                    margin-top:2px;
+                  ">
+
+                  Your journal-aware personal assistant
+
+                </div>
+
+              </div>
+
+            </div>
+
+            <span class="ai-eyebrow">
+              AI
+            </span>
+
+          </div>
+
+
+          <!-- Existing chat messages container -->
+
+          <div
+            class="chat-messages"
+            id="chatMessages"
+            role="log"
+            aria-label="AI chat messages">
+
+            <div class="message system">
+
+              <div class="message-content">
+
+                Welcome to your MyJournal+ AI Assistant.
+                Ask me about your entries, moods, recurring
+                patterns, or personal growth.
+
+              </div>
+
+            </div>
+
+          </div>
+
+
+          <!-- Existing input IDs retained -->
+
+          <div class="chat-input-area">
+
+            <textarea
+              id="userInput"
+              placeholder="Ask about your journal, moods, patterns, or wellbeing..."
+              aria-label="Message input"></textarea>
+
+            <button
+              id="sendBtn"
+              class="chat-send"
+              type="button"
+              title="Send message"
+              aria-label="Send message">
+
+              <svg
+                width="19"
+                height="19"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round">
+
+                <line
+                  x1="22"
+                  y1="2"
+                  x2="11"
+                  y2="13"></line>
+
+                <polygon
+                  points="22 2 15 22 11 13 2 9 22 2"></polygon>
+
+              </svg>
+
+            </button>
+
+          </div>
+
+        </section>
+
+
+      </div>
+
+
+      <!-- ===================================================
+           SIDEBAR
+           =================================================== -->
+
+      <aside class="ai-sidebar">
+
+
+        <!-- ===============================================
+             JOURNAL SUMMARY
+             =============================================== -->
+
+        <section class="ai-panel">
+
+          <div class="ai-panel-header">
+
+            <div>
+
+              <h2 class="ai-panel-title">
+                Journal activity
+              </h2>
+
+              <p class="ai-panel-subtitle">
+                Your available journal data.
+              </p>
+
+            </div>
+
+          </div>
+
+
+          <div class="ai-stats">
+
+            <div class="stat-box">
+
+              <div
+                class="value"
+                id="totalEntries">
+
+                0
+
+              </div>
+
+              <div class="label">
+                Journal entries
+              </div>
+
+            </div>
+
+
+            <div class="stat-box">
+
+              <div
+                class="value"
+                id="totalMoods">
+
+                0
+
+              </div>
+
+              <div class="label">
+                Mood logs
+              </div>
+
+            </div>
+
+          </div>
+
+        </section>
+
+
+        <!-- ===============================================
+             RECURRING THEMES
+             =============================================== -->
+
+        <section class="ai-panel">
+
+          <div class="ai-panel-header">
+
+            <div>
+
+              <h2 class="ai-panel-title">
+                Recurring themes
+              </h2>
+
+              <p class="ai-panel-subtitle">
+                Topics appearing frequently.
+              </p>
+
+            </div>
+
+          </div>
+
+
+          <div
+            class="theme-list"
+            id="themeList">
+
+            <div class="theme-row">
+
+              <span class="theme-name">
+                Awaiting analysis
+              </span>
+
+              <span class="theme-frequency">
+                —
+              </span>
+
+              <span class="theme-trend">
+                —
+              </span>
+
+            </div>
+
+          </div>
+
+        </section>
+
+
+        <!-- ===============================================
+             QUICK PROMPTS
+             =============================================== -->
+
+        <section class="ai-panel">
+
+          <div class="ai-panel-header">
+
+            <div>
+
+              <h2 class="ai-panel-title">
+                Quick prompts
+              </h2>
+
+              <p class="ai-panel-subtitle">
+                Start an analysis instantly.
+              </p>
+
+            </div>
+
+          </div>
+
+
+          <div class="quick-prompts">
+
+
+            <button
+              class="quick-btn"
+              data-prompt="Analyze my entries and identify the main themes or recurring topics I write about.">
+
+              📍
+              Find my themes
+
+            </button>
+
+
+            <button
+              class="quick-btn"
+              data-prompt="Based on my mood logs, what patterns do you notice? Any suggestions?">
+
+              📈
+              Analyze my moods
+
+            </button>
+
+
+            <button
+              class="quick-btn"
+              data-prompt="What are some practical suggestions to improve my wellbeing based on my entries?">
+
+              💡
+              Give me suggestions
+
+            </button>
+
+
+            <button
+              class="quick-btn"
+              data-prompt="Write me a supportive message based on my recent entries.">
+
+              💌
+              Encourage me
+
+            </button>
+
+
+            <button
+              class="quick-btn"
+              data-prompt="What are the main factors affecting my mental health based on my journal?">
+
+              🎯
+              Find key factors
+
+            </button>
+
+
+          </div>
+
+        </section>
+
+
+        <!-- ===============================================
+             COMMON QUESTIONS
+             =============================================== -->
+
+        <section class="ai-panel">
+
+          <div class="ai-panel-header">
+
+            <div>
+
+              <h2 class="ai-panel-title">
+                Common questions
+              </h2>
+
+              <p class="ai-panel-subtitle">
+                Explore journaling and wellbeing topics.
+              </p>
+
+            </div>
+
+          </div>
+
+
+          <div class="faq-section">
+
+
+            <div
+              class="faq-item"
+              data-faq="How can journaling help my mental health?">
+
+              <strong>
+                How can journaling help?
+              </strong>
+
+              <p>
+                Learn more →
+              </p>
+
+            </div>
+
+
+            <div
+              class="faq-item"
+              data-faq="What should I do if I'm feeling overwhelmed?">
+
+              <strong>
+                Feeling overwhelmed?
+              </strong>
+
+              <p>
+                Explore some approaches →
+              </p>
+
+            </div>
+
+
+            <div
+              class="faq-item"
+              data-faq="How do I identify my mood triggers?">
+
+              <strong>
+                Identify mood triggers
+              </strong>
+
+              <p>
+                Learn how →
+              </p>
+
+            </div>
+
+
+            <div
+              class="faq-item"
+              data-faq="What are some daily practices for better mental health?">
+
+              <strong>
+                Daily wellbeing practices
+              </strong>
+
+              <p>
+                Explore ideas →
+              </p>
+
+            </div>
+
+
+            <div
+              class="faq-item"
+              data-faq="How can I track progress in my mental health journey?">
+
+              <strong>
+                Track your progress
+              </strong>
+
+              <p>
+                Learn more →
+              </p>
+
+            </div>
+
+
+          </div>
+
+        </section>
+
+
+        <!-- ===============================================
+             CLEAR CHAT
+             =============================================== -->
+
+        <button
+          class="clear-chat-btn"
+          id="clearChatBtn"
+          type="button">
+
+          Clear AI Chat History
+
+        </button>
+
+
+      </aside>
+
+    </section>
+
+
+    <!-- ===================================================
+         FOOTER
+         =================================================== -->
+
+    <footer class="ai-footer">
+
+      <div>
+
+        <a href="about">About</a>
+        ·
+        <a href="terms">Terms</a>
+        ·
+        <a href="privacy">Privacy</a>
+
+      </div>
+
+      <div style="margin-top:7px">
+
+        <a href="/updates">
+          Download MyJournal+ Android App
+        </a>
+
+      </div>
+
+      <div style="margin-top:7px">
+        Celma Tech Foundation · 2026
+      </div>
+
     </footer>
 
-  <!-- Firebase SDKs (compat) -->
+  </main>
+
+
+  <!-- =======================================================
+       FIREBASE
+       ======================================================= -->
+
   <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+
   <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+
   <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+
   <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-messaging-compat.js"></script>
 
 
-<!-- Add this before your ai.js script -->
-<script type="importmap">
+  <!-- Gemini -->
+
+  <script type="importmap">
   {
     "imports": {
-      "@google/generative-ai": "https://esm.run/@google/generative-ai"
+      "@google/generative-ai":
+        "https://esm.run/@google/generative-ai"
     }
   }
-</script>
+  </script>
 
-  <!-- Gemini API SDK -->
   <script src="https://cdn.jsdelivr.net/npm/@google/generative-ai@0.3.0/dist/index.min.js"></script>
 
-  <!-- AI Page Script -->
+
+  <!-- Existing AI logic -->
+
   <script src="ai-insights.js"></script>
-<script src="pwa-install.js"></script>
+
+  <!-- PWA -->
+
+  <script src="pwa-install.js"></script>
+
 </body>
 </html>
