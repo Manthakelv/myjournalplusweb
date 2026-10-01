@@ -367,7 +367,15 @@
       box-shadow:
         0 14px 34px rgba(123,108,255,.28);
     }
-
+ .brand { display: flex; align-items: center; gap: 11px; text-decoration: none; color: white; }
+    .brand img { width: 39px; height: 39px; border-radius: 11px; object-fit: cover; box-shadow: 0 8px 25px rgba(123,108,255,.25); }
+    .brand-text strong { display: block; font-size: 15px; }
+    .brand-text span { display: block; margin-top: 2px; color: var(--text-muted); font-size: 11px; }
+    .back-btn {
+      display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px;
+      border-radius: 11px; color: var(--text-muted); text-decoration: none; font-size: 13px; font-weight: 700;
+      border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.035); transition: .2s ease;
+    }
     /* =========================================================
        DASHBOARD GRID
        ========================================================= */
