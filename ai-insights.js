@@ -4,8 +4,7 @@
 
 const BACKEND_AI_INSIGHTS_URL = window.BACKEND_AI_INSIGHTS_URL || "";
 const LOCAL_AI_API_KEY = window.LOCAL_AI_API_KEY
-  || (typeof localStorage !== 'undefined' ? (localStorage.getItem('mj_gemini_key') || '') : '')
-  || "AQ.Ab8RN6KOTa3RW6lKFPYtHcDAExuVsqVwST8sOXderNhYA--23Q";
+  || (typeof localStorage !== 'undefined' ? (localStorage.getItem('mj_gemini_key') || '') : '');
 const LOCAL_AI_PROVIDER = window.LOCAL_AI_PROVIDER || "gemini";
 
 const firebaseConfig = {
@@ -82,7 +81,9 @@ function addTypingIndicator() {
   messageDiv.id = 'typingIndicator';
   const typingDiv = document.createElement('div');
   typingDiv.className = 'typing-indicator';
-  typingDiv.innerHTML = '<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>';
+  typingDiv.setAttribute('role', 'status');
+  typingDiv.setAttribute('aria-label', 'AI is thinking');
+  typingDiv.innerHTML = '<span class="typing-label">AI is thinking</span><span class="typing-dots"><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span></span>'; 
   messageDiv.appendChild(typingDiv);
   chatMessages.appendChild(messageDiv);
   chatMessages.scrollTop = chatMessages.scrollHeight;
@@ -276,7 +277,7 @@ async function ensurePremiumAccessOrRedirect() {
   });
 }
 
-async function callGemini(systemPrompt) {
+async function callGemini(systemPrompt, maxTokens = 1024) {
   const models = [
     'gemini-3.0-flash',
     'gemini-3.5-flash-lite',
@@ -291,7 +292,7 @@ async function callGemini(systemPrompt) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           contents: [{ parts: [{ text: systemPrompt }] }],
-          generationConfig: { maxOutputTokens: 1024, temperature: 0.7, topP: 0.95 }
+          generationConfig: { maxOutputTokens: maxTokens, temperature: 0.7, topP: 0.95 }
         })
       });
       if (!res.ok) {
@@ -314,6 +315,179 @@ async function callGemini(systemPrompt) {
   throw new Error(lastErr || 'No Gemini model responded');
 }
 
+async function requestAI(prompt, maxTokens = 800) {
+  if (BACKEND_AI_INSIGHTS_URL && auth.currentUser) {
+    const idToken = await auth.currentUser.getIdToken();
+    const res = await fetch(BACKEND_AI_INSIGHTS_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idToken },
+      body: JSON.stringify({ prompt, maxTokens })
+    });
+    if (!res.ok) {
+      const detail = (await res.text()).slice(0, 180);
+      throw new Error('AI backend error (' + res.status + ')' + (detail ? ': ' + detail : ''));
+    }
+    const json = await res.json();
+    const result = json.text || json.response || json.output || '';
+    if (!result) throw new Error('The AI service returned an empty response. Please try again.');
+    return result;
+  }
+
+  if (!LOCAL_AI_API_KEY) {
+    throw new Error('AI is not configured. Set BACKEND_AI_INSIGHTS_URL to your secure server endpoint, or configure a temporary Gemini key in localStorage as mj_gemini_key. Do not publish API keys in website code.');
+  }
+
+  if (LOCAL_AI_PROVIDER === 'gemini') return callGemini(prompt, maxTokens);
+
+  const res = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + LOCAL_AI_API_KEY },
+    body: JSON.stringify({ model: 'gpt-4o-mini', messages: [{ role: 'user', content: prompt }], max_tokens: maxTokens })
+  });
+  if (!res.ok) throw new Error('OpenAI API error (' + res.status + '): ' + (await res.text()).slice(0, 160));
+  const json = await res.json();
+  const result = json.choices && json.choices[0] && json.choices[0].message && json.choices[0].message.content;
+  if (!result) throw new Error('The AI service returned an empty response. Please try again.');
+  return result;
+}
+
+function selectedPeriodData() {
+  const periodEl = document.getElementById('insightPeriod');
+  const selected = periodEl ? periodEl.value : '30';
+  if (selected === 'all') return { entries: userEntries, moods: userMoods, label: 'all available history' };
+  const days = Math.max(1, Number(selected) || 30);
+  const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
+  const getTime = item => {
+    const raw = item.createdAt || item.date || item.timestamp || item.updatedAt;
+    if (raw && typeof raw.toDate === 'function') return raw.toDate().getTime();
+    if (raw && typeof raw.seconds === 'number') return raw.seconds * 1000;
+    if (typeof raw === 'number') return raw < 1e12 ? raw * 1000 : raw;
+    const parsed = raw ? Date.parse(raw) : NaN;
+    return Number.isFinite(parsed) ? parsed : NaN;
+  };
+  const within = item => { const t = getTime(item); return !Number.isFinite(t) || t >= cutoff; };
+  return { entries: userEntries.filter(within), moods: userMoods.filter(within), label: 'the last ' + days + ' days' };
+}
+
+function setText(id, value) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = value == null || value === '' ? 'Not enough data yet.' : String(value);
+}
+
+function safeJsonFromAI(raw) {
+  const cleaned = String(raw || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+  try { return JSON.parse(cleaned); } catch (_) {
+    const first = cleaned.indexOf('{');
+    const last = cleaned.lastIndexOf('}');
+    if (first >= 0 && last > first) {
+      try { return JSON.parse(cleaned.slice(first, last + 1)); } catch (_) {}
+    }
+  }
+  return null;
+}
+
+function renderRecommendations(items) {
+  const root = document.getElementById('recommendations');
+  if (!root) return;
+  const recommendations = Array.isArray(items) ? items.slice(0, 5) : [];
+  if (!recommendations.length) {
+    root.innerHTML = '<div class="recommendation"><div class="recommendation-icon">💡</div><div><h3>Keep reflecting</h3><p>Write one honest sentence about what mattered most today.</p><div class="recommendation-actions"><button type="button" data-action="reflection">Write reflection</button><button type="button" data-action="reminder">Plan a reminder</button></div></div></div>';
+    return;
+  }
+  root.innerHTML = recommendations.map((item, index) => {
+    const title = escapeHtml(typeof item === 'string' ? item : (item.title || 'Reflection idea'));
+    const description = escapeHtml(typeof item === 'string' ? '' : (item.description || item.action || 'Try this at your own pace.'));
+    return '<div class="recommendation"><div class="recommendation-icon">' + (index === 0 ? '💡' : '🌱') + '</div><div><h3>' + title + '</h3><p>' + description + '</p><div class="recommendation-actions"><button type="button" data-action="reflection" data-recommendation="' + title + '">Write reflection</button><button type="button" data-action="reminder" data-recommendation="' + title + '">Plan a reminder</button></div></div></div>';
+  }).join('');
+}
+
+async function generateInsights() {
+  const button = document.getElementById('generateInsightsBtn');
+  if (!button || button.disabled) return;
+  const original = button.innerHTML;
+  const { entries, moods, label } = selectedPeriodData();
+  button.disabled = true;
+  button.setAttribute('aria-busy', 'true');
+  button.innerHTML = '<span class="button-spinner" aria-hidden="true"></span> Analyzing…';
+  setText('aiSummary', 'AI is reviewing your journal and mood data…');
+  setText('emotionalInsight', 'Analyzing emotional patterns…');
+  setText('themesInsight', 'Finding recurring themes…');
+  setText('moodInsight', 'Reviewing mood trends…');
+  setText('growthInsight', 'Looking for signs of progress…');
+  const chart = document.getElementById('moodChart');
+  if (chart) chart.textContent = 'Preparing your mood visualization…';
+
+  // Show the same visible thinking state in the chat while the analysis runs.
+  addTypingIndicator();
+  try {
+    const entryData = entries.slice(0, 35).map(e => ({
+      title: String(e.title || 'Untitled').slice(0, 100),
+      content: String(e.content || e.body || e.text || '').replace(/<\/?[^>]+(>|$)/g, '').slice(0, 900),
+      date: String((e.createdAt && e.createdAt.toDate ? e.createdAt.toDate().toISOString() : e.date || '')).slice(0, 40)
+    }));
+    const moodData = moods.slice(0, 60).map(m => ({
+      value: Number(m.value || m.mood || m.score),
+      date: String((m.createdAt && m.createdAt.toDate ? m.createdAt.toDate().toISOString() : m.date || '')).slice(0, 40),
+      note: String(m.note || m.notes || '').slice(0, 200)
+    }));
+    const prompt = conversationContext + '\nAnalyze only the user data supplied below for ' + label + '. Return ONLY valid JSON with keys summary, emotionalInsight, themesInsight, moodInsight, growthInsight, moodTrendLabel, recommendations (array of objects with title and description), themes (array of strings), and practicalNextStep. Be compassionate and avoid diagnosing or claiming certainty. If data is limited, state that clearly. Do not invent patterns unsupported by data.\nUSER DATA:\n' + JSON.stringify({ entries: entryData, moods: moodData });
+    const raw = await requestAI(prompt, 1200);
+    const data = safeJsonFromAI(raw);
+    if (!data) {
+      // Still make useful output if the model returned prose rather than JSON.
+      setText('aiSummary', raw);
+      setText('emotionalInsight', 'See the summary above for the generated analysis.');
+      setText('themesInsight', 'Ask the assistant to list recurring themes for a more focused breakdown.');
+      setText('moodInsight', moods.length ? 'Your available mood logs were included in the analysis.' : 'No mood logs were found in this period.');
+      setText('growthInsight', 'Use the summary above as a starting point for reflection.');
+      renderRecommendations([{title:'Reflect on the analysis', description:'Write down one observation that feels accurate and one question you want to explore.'}]);
+      addMessage('Your journal analysis is ready. I could not format every section automatically, so the main summary is shown in the overview.', 'assistant');
+    } else {
+      setText('aiSummary', data.summary || 'The AI did not provide a summary.');
+      setText('emotionalInsight', data.emotionalInsight || 'Not enough data to identify an emotional pattern.');
+      setText('themesInsight', data.themesInsight || 'Not enough data to identify recurring themes.');
+      setText('moodInsight', data.moodInsight || 'Not enough mood data to identify a trend.');
+      setText('growthInsight', data.growthInsight || 'More reflections over time may help reveal growth patterns.');
+      setText('moodTrendLabel', data.moodTrendLabel || 'Based on available data');
+      const themesEl = document.getElementById('themeList');
+      if (themesEl) {
+        const themes = Array.isArray(data.themes) ? data.themes.slice(0, 8) : [];
+        themesEl.innerHTML = themes.length ? themes.map((theme, i) => '<div class="theme-row"><span class="theme-name">' + escapeHtml(theme) + '</span><span class="theme-frequency">' + (i + 1) + '</span><span class="theme-trend">Observed</span></div>').join('') : '<div class="theme-row"><span class="theme-name">No clear themes yet</span><span class="theme-frequency">—</span><span class="theme-trend">Keep journaling</span></div>';
+      }
+      renderRecommendations(data.recommendations);
+      addMessage('Your journal insights are ready. I have updated the overview, key insights, themes, and recommendations using the available data.', 'assistant');
+    }
+    renderMoodSummary(moods);
+  } catch (error) {
+    console.error('Generate insights failed:', error);
+    showError(error.message || 'Unable to generate insights. Please try again.');
+    setText('aiSummary', 'We could not generate insights. Check your AI connection and try again.');
+  } finally {
+    removeTypingIndicator();
+    button.disabled = false;
+    button.removeAttribute('aria-busy');
+    button.innerHTML = original;
+  }
+}
+
+function renderMoodSummary(moods) {
+  const valid = moods.map(m => Number(m.value || m.mood || m.score)).filter(v => Number.isFinite(v) && v >= 1 && v <= 5);
+  const avg = valid.length ? valid.reduce((a,b) => a+b, 0) / valid.length : null;
+  setText('averageMood', avg == null ? '—' : avg.toFixed(1) + ' / 5');
+  setText('positiveMood', valid.length ? Math.round(valid.filter(v => v >= 4).length / valid.length * 100) + '%' : '—');
+  const variance = valid.length && avg != null ? valid.reduce((sum, v) => sum + Math.pow(v - avg, 2), 0) / valid.length : null;
+  setText('moodVariation', variance == null ? '—' : Math.sqrt(variance).toFixed(2));
+  setText('overallMood', avg == null ? '—' : avg >= 4 ? 'Positive' : avg >= 3 ? 'Mixed' : 'Low');
+  setText('moodStability', valid.length < 2 ? 'More data needed' : Math.sqrt(variance) < 0.8 ? 'Fairly steady' : 'Variable');
+  setText('journalConsistency', userEntries.length ? userEntries.length + ' entries' : 'Start journaling');
+  setText('growthScore', userEntries.length >= 10 ? 'Building' : userEntries.length >= 3 ? 'Emerging' : 'Early stage');
+  const chart = document.getElementById('moodChart');
+  if (!chart) return;
+  if (!valid.length) { chart.textContent = 'Add mood logs to see a mood visualization.'; return; }
+  const counts = [1,2,3,4,5].map(n => valid.filter(v => v === n).length);
+  chart.innerHTML = '<div class="mood-bars" role="img" aria-label="Mood log counts from 1 to 5">' + counts.map((count, i) => '<div class="mood-bar-column"><div class="mood-bar-count">' + count + '</div><div class="mood-bar" style="height:' + Math.max(6, count / Math.max(...counts) * 100) + '%"></div><span>' + (i + 1) + '/5</span></div>').join('') + '</div>';
+}
+
 async function sendMessage(presetText) {
   const text = (presetText != null ? String(presetText) : (userInput && userInput.value) || '').trim();
   if (!text) return;
@@ -333,55 +507,7 @@ async function sendMessage(presetText) {
       (recentTurns ? '\nRecent conversation:\n' + recentTurns + '\n' : '') +
       '\nUser question: ' + text + '\n\nProvide a warm, supportive response (concise).';
 
-    let responseText = '';
-
-    if (BACKEND_AI_INSIGHTS_URL && auth.currentUser) {
-      const idToken = await auth.currentUser.getIdToken();
-      const res = await fetch(BACKEND_AI_INSIGHTS_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer ' + idToken
-        },
-        body: JSON.stringify({ prompt: systemPrompt, maxTokens: 600 })
-      });
-      if (!res.ok) {
-        const textResp = await res.text();
-        removeTypingIndicator();
-        showError('AI backend error: ' + res.status + ' ' + textResp.slice(0, 120));
-        return;
-      }
-      const json = await res.json();
-      responseText = json.text || json.response || 'Sorry, I could not generate a response.';
-    } else if (LOCAL_AI_API_KEY) {
-      if (LOCAL_AI_PROVIDER === 'gemini') {
-        responseText = await callGemini(systemPrompt);
-      } else {
-        const res = await fetch('https://api.openai.com/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + LOCAL_AI_API_KEY
-          },
-          body: JSON.stringify({
-            model: 'gpt-4o-mini',
-            messages: [{ role: 'user', content: systemPrompt }],
-            max_tokens: 600
-          })
-        });
-        if (!res.ok) {
-          removeTypingIndicator();
-          showError('OpenAI API error: ' + res.status);
-          return;
-        }
-        const json = await res.json();
-        responseText = (json.choices && json.choices[0] && json.choices[0].message.content) || 'No response';
-      }
-    } else {
-      removeTypingIndicator();
-      showError('AI not configured. Ask an admin to set a Gemini API key, or run: localStorage.setItem("mj_gemini_key","YOUR_KEY") then reload.');
-      return;
-    }
+    const responseText = await requestAI(systemPrompt, 600);
 
     removeTypingIndicator();
     addMessage(responseText, 'assistant');
@@ -395,6 +521,27 @@ async function sendMessage(presetText) {
 }
 
 sendBtn && sendBtn.addEventListener('click', () => sendMessage());
+const generateInsightsBtn = document.getElementById('generateInsightsBtn');
+generateInsightsBtn && generateInsightsBtn.addEventListener('click', generateInsights);
+document.querySelectorAll('.quick-btn').forEach(button => {
+  button.type = 'button';
+  button.addEventListener('click', () => {
+    const prompt = button.getAttribute('data-prompt') || button.textContent.trim();
+    if (prompt) { sendMessage(prompt); if (chatMessages) chatMessages.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+  });
+});
+const recommendationsRoot = document.getElementById('recommendations');
+recommendationsRoot && recommendationsRoot.addEventListener('click', event => {
+  const button = event.target.closest('button[data-action]');
+  if (!button) return;
+  const idea = button.getAttribute('data-recommendation') || 'my personal wellbeing';
+  if (button.dataset.action === 'reflection') {
+    sendMessage('Help me write a thoughtful journal reflection about this recommendation: ' + idea + '. Give me a few prompts and a short fill-in template.');
+  } else if (button.dataset.action === 'reminder') {
+    sendMessage('Help me turn this recommendation into a realistic reminder: ' + idea + '. Suggest a reminder title, a suitable time, and a small action. Be clear that you are helping me plan it, not setting a device reminder.');
+  }
+  if (chatMessages) chatMessages.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+});
 if (userInput) {
   userInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -424,7 +571,8 @@ clearChatBtn && clearChatBtn.addEventListener('click', async () => {
 
 // FAQ / quick prompts
 document.querySelectorAll('.faq-item').forEach(item => {
-  item.addEventListener('click', () => {
+  item.addEventListener('click', event => {
+    if (event.target.closest('a,button')) return;
     const q = item.getAttribute('data-faq') || item.textContent;
     if (q) sendMessage(q);
   });
@@ -451,6 +599,7 @@ document.querySelectorAll('.faq-item').forEach(item => {
     if (!user) return;
     currentUser = user;
     await loadUserData();
+    renderMoodSummary(userMoods);
     await loadChatHistory();
     if (!chatHistory.length) {
       if (userEntries.length === 0 && userMoods.length === 0) {
