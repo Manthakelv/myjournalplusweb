@@ -2,36 +2,10 @@
 // Premium-gated. Uses secure backend when BACKEND_AI_INSIGHTS_URL is set;
 // otherwise optional client Gemini key (localStorage mj_gemini_key or LOCAL_AI_API_KEY).
 
-// AI settings are loaded from the existing Admin Dashboard config/ai document.
-// API keys are never stored in Firestore or hard-coded in public JavaScript.
-let BACKEND_AI_INSIGHTS_URL = window.BACKEND_AI_INSIGHTS_URL || "";
-let LOCAL_AI_API_KEY = window.LOCAL_AI_API_KEY || "";
-let LOCAL_AI_PROVIDER = window.LOCAL_AI_PROVIDER || "gemini";
-let ALLOW_LOCAL_AI_KEY = false;
-
-function readLocalAIKey() {
-  try { return window.LOCAL_AI_API_KEY || localStorage.getItem('mj_gemini_key') || ''; }
-  catch (_) { return window.LOCAL_AI_API_KEY || ''; }
-}
-
-async function loadAdminAIConfig() {
-  try {
-    const snap = await db.collection('config').doc('ai').get();
-    const config = snap.exists ? (snap.data() || {}) : {};
-    if (!window.BACKEND_AI_INSIGHTS_URL && config.backendUrl) {
-      BACKEND_AI_INSIGHTS_URL = String(config.backendUrl).trim();
-    }
-    ALLOW_LOCAL_AI_KEY = config.allowLocalKey === true;
-    LOCAL_AI_PROVIDER = window.LOCAL_AI_PROVIDER || config.provider || 'gemini';
-    LOCAL_AI_API_KEY = ALLOW_LOCAL_AI_KEY ? readLocalAIKey() : '';
-  } catch (err) {
-    // Firestore rules may deny config reads. An explicitly supplied backend URL
-    // still works; local-key fallback remains disabled unless admin config loads.
-    console.warn('Could not load Admin Dashboard AI config:', err);
-    // Keep the explicit same-browser development key usable if config reads are blocked.
-    LOCAL_AI_API_KEY = readLocalAIKey();
-  }
-}
+const BACKEND_AI_INSIGHTS_URL = window.BACKEND_AI_INSIGHTS_URL || "";
+const LOCAL_AI_API_KEY = window.LOCAL_AI_API_KEY
+  || (typeof localStorage !== 'undefined' ? (localStorage.getItem('mj_gemini_key') || '') : '');
+const LOCAL_AI_PROVIDER = window.LOCAL_AI_PROVIDER || "gemini";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAtzbIZvFLQM65QhOwph0PFpO9vOYcYUdE",
@@ -360,7 +334,7 @@ async function requestAI(prompt, maxTokens = 800) {
   }
 
   if (!LOCAL_AI_API_KEY) {
-    throw new Error('AI is not configured. In Admin Dashboard → AI Insights config, set the backend AI URL. For a private development test only, enable the local-key option and save a key in the Admin Dashboard on this same browser. Production should use a secure backend API key.');
+    throw new Error('AI is not configured. Set BACKEND_AI_INSIGHTS_URL to your secure server endpoint, or configure a temporary Gemini key in localStorage as mj_gemini_key. Do not publish API keys in website code.');
   }
 
   if (LOCAL_AI_PROVIDER === 'gemini') return callGemini(prompt, maxTokens);
@@ -624,7 +598,6 @@ document.querySelectorAll('.faq-item').forEach(item => {
   auth.onAuthStateChanged(async (user) => {
     if (!user) return;
     currentUser = user;
-    await loadAdminAIConfig();
     await loadUserData();
     renderMoodSummary(userMoods);
     await loadChatHistory();
