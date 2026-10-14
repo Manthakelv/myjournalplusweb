@@ -2,7 +2,7 @@
 // Premium-gated. Uses secure backend when BACKEND_AI_INSIGHTS_URL is set;
 // otherwise optional client Gemini key (localStorage mj_gemini_key or LOCAL_AI_API_KEY).
 
-const BACKEND_AI_INSIGHTS_URL = window.BACKEND_AI_INSIGHTS_URL || "";
+const BACKEND_AI_INSIGHTS_URL = window.BACKEND_AI_INSIGHTS_URL || "AQ.Ab8RN6KOTa3RW6lKFPYtHcDAExuVsqVwST8sOXderNhYA--23Q";
 const LOCAL_AI_API_KEY = window.LOCAL_AI_API_KEY
   || (typeof localStorage !== 'undefined' ? (localStorage.getItem('mj_gemini_key') || '') : '');
 const LOCAL_AI_PROVIDER = window.LOCAL_AI_PROVIDER || "gemini";
