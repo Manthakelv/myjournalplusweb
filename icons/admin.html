@@ -98,9 +98,6 @@
     #toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); padding: 10px 18px; border-radius: 10px; z-index: 999; background: linear-gradient(90deg,var(--accent),var(--accent2)); color: #041025; font-weight: 700; font-size: 13px; opacity: 0; transition: opacity .3s; pointer-events: none; }
     #toast.show { opacity: 1; }
   </style>
-
-<meta name="robots" content="noindex,follow">
-<link rel="canonical" href="https://myjournalplus.com/icons/admin">
 </head>
 <body>
   <div id="loginScreen">
@@ -365,6 +362,8 @@
             <h3>AI Insights config</h3>
             <div class="form-row"><label>Backend AI URL</label><input id="aiBackendUrl" class="form-control" placeholder="https://…/api/ai-insights" /></div>
             <div class="form-row"><label>Notes</label><textarea id="aiNotes" class="form-control" rows="2"></textarea></div>
+            <div class="form-row"><label>Gemini API key (local development only)</label><input id="aiLocalApiKey" type="password" class="form-control" autocomplete="off" placeholder="Paste Gemini key for this browser only" /></div>
+            <p class="small-muted" style="margin-top:-4px;margin-bottom:12px">This key is saved only in this browser's local storage, not Firestore. It will not be available to other users or devices. For production, configure the API key on your backend server.</p>
             <label style="display:flex;gap:10px;align-items:center;margin-bottom:12px;font-size:13px"><input type="checkbox" id="aiAllowLocalKey" /> Allow client LOCAL_AI_API_KEY (dev)</label>
             <button id="btnSaveAi" class="btn primary">Save AI config</button>
             <div id="aiStatus" class="small-muted" style="margin-top:10px"></div>

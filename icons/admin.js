@@ -898,9 +898,18 @@ async function loadAiConfig() {
   $('#aiBackendUrl').value = d.backendUrl || '';
   $('#aiNotes').value = d.notes || '';
   $('#aiAllowLocalKey').checked = !!d.allowLocalKey;
+  try { $('#aiLocalApiKey').value = localStorage.getItem('mj_gemini_key') || ''; } catch (_) { $('#aiLocalApiKey').value = ''; }
 }
 
 $('#btnSaveAi').addEventListener('click', async () => {
+  const localKey = ($('#aiLocalApiKey').value || '').trim();
+  try {
+    if (localKey) localStorage.setItem('mj_gemini_key', localKey);
+    else localStorage.removeItem('mj_gemini_key');
+  } catch (e) {
+    $('#aiStatus').textContent = 'Could not save local key in this browser.';
+    return;
+  }
   await db.collection('config').doc('ai').set({
     backendUrl: ($('#aiBackendUrl').value || '').trim(),
     notes: ($('#aiNotes').value || '').trim(),
