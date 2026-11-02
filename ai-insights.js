@@ -1,36 +1,11 @@
-// ai-insights.js — AI Assistant for MyJournal+ (fixed + chat history in Firestore)
-// Premium-gated. Uses secure backend when BACKEND_AI_INSIGHTS_URL is set;
-// otherwise optional client Gemini key (localStorage mj_gemini_key or LOCAL_AI_API_KEY).
-
-// AI settings are loaded from the existing Admin Dashboard config/ai document.
-// API keys are never stored in Firestore or hard-coded in public JavaScript.
-let BACKEND_AI_INSIGHTS_URL = window.BACKEND_AI_INSIGHTS_URL || "";
-let LOCAL_AI_API_KEY = window.LOCAL_AI_API_KEY || "";
-let LOCAL_AI_PROVIDER = window.LOCAL_AI_PROVIDER || "gemini";
-let ALLOW_LOCAL_AI_KEY = false;
-
-function readLocalAIKey() {
-  try { return window.LOCAL_AI_API_KEY || localStorage.getItem('mj_gemini_key') || ''; }
-  catch (_) { return window.LOCAL_AI_API_KEY || ''; }
-}
+// MyJournal+ AI Insights frontend. Gemini API keys remain on the PHP server only.
+// The default endpoint is the PHP API hosted at kelvin.unaux.com/api.
+let BACKEND_AI_INSIGHTS_URL = window.BACKEND_AI_INSIGHTS_URL || 'https://kelvin.unaux.com/api/ai-insights.php';
 
 async function loadAdminAIConfig() {
-  try {
-    const snap = await db.collection('config').doc('ai').get();
-    const config = snap.exists ? (snap.data() || {}) : {};
-    if (!window.BACKEND_AI_INSIGHTS_URL && config.backendUrl) {
-      BACKEND_AI_INSIGHTS_URL = String(config.backendUrl).trim();
-    }
-    ALLOW_LOCAL_AI_KEY = config.allowLocalKey === true;
-    LOCAL_AI_PROVIDER = window.LOCAL_AI_PROVIDER || config.provider || 'gemini';
-    LOCAL_AI_API_KEY = ALLOW_LOCAL_AI_KEY ? readLocalAIKey() : '';
-  } catch (err) {
-    // Firestore rules may deny config reads. An explicitly supplied backend URL
-    // still works; local-key fallback remains disabled unless admin config loads.
-    console.warn('Could not load Admin Dashboard AI config:', err);
-    // Keep the explicit same-browser development key usable if config reads are blocked.
-    LOCAL_AI_API_KEY = readLocalAIKey();
-  }
+  // Use the PHP backend by default. A deliberate window override is available for testing.
+  // Do not load old backend URLs or secrets from Firestore config documents.
+  BACKEND_AI_INSIGHTS_URL = (window.BACKEND_AI_INSIGHTS_URL || 'https://kelvin.unaux.com/api/ai-insights.php').trim();
 }
 
 const firebaseConfig = {
@@ -303,77 +278,30 @@ async function ensurePremiumAccessOrRedirect() {
   });
 }
 
-async function callGemini(systemPrompt, maxTokens = 1024) {
-  const models = [
-    'gemini-3.0-flash',
-    'gemini-3.5-flash-lite',
-    'gemini-3.7-flash'
-  ];
-  let lastErr = '';
-  for (const model of models) {
-    try {
-      const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(LOCAL_AI_API_KEY);
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: systemPrompt }] }],
-          generationConfig: { maxOutputTokens: maxTokens, temperature: 0.7, topP: 0.95 }
-        })
-      });
-      if (!res.ok) {
-        lastErr = model + ': ' + res.status + ' ' + (await res.text()).slice(0, 200);
-        continue;
-      }
-      const json = await res.json();
-      const text = (json.candidates && json.candidates[0] && json.candidates[0].content &&
-        json.candidates[0].content.parts && json.candidates[0].content.parts[0] &&
-        json.candidates[0].content.parts[0].text) || '';
-      if (text) {
-        console.log('AI model used:', model);
-        return text;
-      }
-      lastErr = model + ': empty response';
-    } catch (err) {
-      lastErr = model + ': ' + (err && err.message ? err.message : String(err));
-    }
-  }
-  throw new Error(lastErr || 'No Gemini model responded');
-}
-
 async function requestAI(prompt, maxTokens = 800) {
-  if (BACKEND_AI_INSIGHTS_URL && auth.currentUser) {
+  if (!auth.currentUser) throw new Error('Your session has expired. Sign in again and retry.');
+  if (!BACKEND_AI_INSIGHTS_URL) throw new Error('AI backend URL is missing. Set it to https://kelvin.unaux.com/api/ai-insights.php.');
+  let response;
+  try {
     const idToken = await auth.currentUser.getIdToken();
-    const res = await fetch(BACKEND_AI_INSIGHTS_URL, {
+    response = await fetch(BACKEND_AI_INSIGHTS_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idToken },
-      body: JSON.stringify({ prompt, maxTokens })
+      body: JSON.stringify({ prompt: String(prompt).slice(0, 24000), maxTokens: Math.min(1600, Math.max(128, Number(maxTokens) || 800)) })
     });
-    if (!res.ok) {
-      const detail = (await res.text()).slice(0, 180);
-      throw new Error('AI backend error (' + res.status + ')' + (detail ? ': ' + detail : ''));
-    }
-    const json = await res.json();
-    const result = json.text || json.response || json.output || '';
-    if (!result) throw new Error('The AI service returned an empty response. Please try again.');
-    return result;
+  } catch (error) {
+    throw new Error('Cannot reach the AI backend. Check internet access, PHP hosting, HTTPS, and CORS settings.');
   }
-
-  if (!LOCAL_AI_API_KEY) {
-    throw new Error('AI is not configured. In Admin Dashboard → AI Insights config, set the backend AI URL. For a private development test only, enable the local-key option and save a key in the Admin Dashboard on this same browser. Production should use a secure backend API key.');
+  let payload = {};
+  try { payload = await response.json(); } catch (_) { /* handled below */ }
+  if (!response.ok) {
+    const code = payload && payload.error ? payload.error : 'http_error';
+    const message = payload && payload.message ? payload.message : 'The AI service could not complete the request.';
+    const requestId = payload && payload.requestId ? ' (Reference: ' + payload.requestId + ')' : '';
+    throw new Error(message + ' [' + code + ', HTTP ' + response.status + ']' + requestId);
   }
-
-  if (LOCAL_AI_PROVIDER === 'gemini') return callGemini(prompt, maxTokens);
-
-  const res = await fetch('https://api.openai.com/v1/chat/completions', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + LOCAL_AI_API_KEY },
-    body: JSON.stringify({ model: 'gpt-4o-mini', messages: [{ role: 'user', content: prompt }], max_tokens: maxTokens })
-  });
-  if (!res.ok) throw new Error('OpenAI API error (' + res.status + '): ' + (await res.text()).slice(0, 160));
-  const json = await res.json();
-  const result = json.choices && json.choices[0] && json.choices[0].message && json.choices[0].message.content;
-  if (!result) throw new Error('The AI service returned an empty response. Please try again.');
+  const result = payload.text || payload.response || payload.output || '';
+  if (!result) throw new Error('The AI service returned an empty response. Reference: ' + (payload.requestId || 'not available'));
   return result;
 }
 
