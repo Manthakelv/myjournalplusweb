@@ -290,7 +290,20 @@ async function requestAI(prompt, maxTokens = 800) {
       body: JSON.stringify({ prompt: String(prompt).slice(0, 24000), maxTokens: Math.min(1600, Math.max(128, Number(maxTokens) || 800)) })
     });
   } catch (error) {
-    throw new Error('Cannot reach the AI backend. Check internet access, PHP hosting, HTTPS, and CORS settings.');
+    // Browsers deliberately hide detailed CORS/network failures from JavaScript.
+    // Log useful context without logging the prompt, Firebase ID token, or API keys.
+    console.error('[MyJournal+ AI] Network/CORS request failed', {
+      endpoint: BACKEND_AI_INSIGHTS_URL,
+      pageOrigin: window.location.origin,
+      errorName: error && error.name ? error.name : 'UnknownError',
+      errorMessage: error && error.message ? error.message : String(error)
+    });
+    throw new Error(
+      'The browser could not read a response from the AI backend. Check that the API URL is ' +
+      'https://kelvin.unaux.com/api/ai-insights.php and add this exact website origin to ' +
+      'allowed_origins in the server config.php: ' + window.location.origin +
+      '. Then test the POST request in the browser Network panel. Details were logged to the console.'
+    );
   }
   let payload = {};
   try { payload = await response.json(); } catch (_) { /* handled below */ }
