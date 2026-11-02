@@ -384,7 +384,7 @@ async function requestAI(prompt, maxTokens = 800) {
       },
       body: JSON.stringify({
         prompt: String(prompt).slice(0, 24000),
-        maxTokens: Math.min(1600, Math.max(128, Number(maxTokens) || 800)),
+        maxTokens: Math.min(6000, Math.max(128, Number(maxTokens) || 800)),
       }),
     });
   } catch (error) {
@@ -632,7 +632,7 @@ async function generateInsights() {
       label +
       '. Return ONLY valid JSON with keys summary, emotionalInsight, themesInsight, moodInsight, growthInsight, moodTrendLabel, recommendations (array of objects with title and description), themes (array of strings), and practicalNextStep. Be compassionate and avoid diagnosing or claiming certainty. If data is limited, state that clearly. Do not invent patterns unsupported by data.\nUSER DATA:\n' +
       JSON.stringify({ entries: entryData, moods: moodData });
-    const raw = await requestAI(prompt, 1200);
+    const raw = await requestAI(prompt, 4000);
     const data = safeJsonFromAI(raw);
     if (!data) {
       setText('aiSummary', raw);
@@ -756,7 +756,7 @@ async function sendMessage(presetText) {
       text +
       '\n\nProvide a warm, supportive response (concise).';
 
-    const responseText = await requestAI(systemPrompt, 600);
+    const responseText = await requestAI(systemPrompt, 3000);
 
     removeTypingIndicator();
     addMessage(responseText, 'assistant');
