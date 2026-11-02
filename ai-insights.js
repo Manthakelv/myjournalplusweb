@@ -1,22 +1,39 @@
-// MyJournal+ AI Insights frontend. Gemini API keys remain on the PHP server only.
-// The default endpoint is the PHP API hosted at kelvin.unaux.com/api.
-let BACKEND_AI_INSIGHTS_URL = window.BACKEND_AI_INSIGHTS_URL || 'https://kelvin.unaux.com/api/ai-insights.php';
+// MyJournal+ AI Insights frontend.
+// Gemini API keys stay on the server only (Vercel Node.js backend).
+//
+// HOW TO POINT TO YOUR NEW BACKEND:
+// 1. Deploy the Node.js folder in /backend to Vercel.
+// 2. Copy the live URL, e.g. https://your-project.vercel.app/api/ai-insights
+// 3. Either:
+//    a) Set window.BACKEND_AI_INSIGHTS_URL = 'https://....' before this script loads, OR
+//    b) Change the DEFAULT_BACKEND_URL constant below.
+
+const DEFAULT_BACKEND_URL = 'https://backend-pearl-psi-72.vercel.app/api/ai-insights';
+
+let BACKEND_AI_INSIGHTS_URL =
+  (typeof window !== 'undefined' && window.BACKEND_AI_INSIGHTS_URL) ||
+  DEFAULT_BACKEND_URL;
 
 async function loadAdminAIConfig() {
-  // Use the PHP backend by default. A deliberate window override is available for testing.
-  // Do not load old backend URLs or secrets from Firestore config documents.
-  BACKEND_AI_INSIGHTS_URL = (window.BACKEND_AI_INSIGHTS_URL || 'https://kelvin.unaux.com/api/ai-insights.php').trim();
+  // Prefer an explicit window override (useful for testing).
+  // Never load secrets or old backend URLs from Firestore.
+  const override =
+    typeof window !== 'undefined' && window.BACKEND_AI_INSIGHTS_URL
+      ? String(window.BACKEND_AI_INSIGHTS_URL).trim()
+      : '';
+  BACKEND_AI_INSIGHTS_URL = (override || DEFAULT_BACKEND_URL).trim();
+  console.info('[MyJournal+ AI] Backend endpoint:', BACKEND_AI_INSIGHTS_URL);
 }
 
 const firebaseConfig = {
-  apiKey: "AIzaSyAtzbIZvFLQM65QhOwph0PFpO9vOYcYUdE",
-  authDomain: "myjournal-plus.firebaseapp.com",
-  databaseURL: "https://myjournal-plus-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "myjournal-plus",
-  storageBucket: "myjournal-plus.firebasestorage.app",
-  messagingSenderId: "288260274583",
-  appId: "1:288260274583:web:9c40aafed9ab9fa30e6cd2",
-  measurementId: "G-MXJ84MJGTR"
+  apiKey: 'AIzaSyAtzbIZvFLQM65QhOwph0PFpO9vOYcYUdE',
+  authDomain: 'myjournal-plus.firebaseapp.com',
+  databaseURL: 'https://myjournal-plus-default-rtdb.asia-southeast1.firebasedatabase.app',
+  projectId: 'myjournal-plus',
+  storageBucket: 'myjournal-plus.firebasestorage.app',
+  messagingSenderId: '288260274583',
+  appId: '1:288260274583:web:9c40aafed9ab9fa30e6cd2',
+  measurementId: 'G-MXJ84MJGTR',
 };
 
 if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
@@ -29,12 +46,12 @@ const sendBtn = document.getElementById('sendBtn');
 const clearChatBtn = document.getElementById('clearChatBtn');
 const totalEntriesEl = document.getElementById('totalEntries');
 const totalMoodsEl = document.getElementById('totalMoods');
-const aiContainer = document.querySelector('.ai-container');
+const aiContainer = document.querySelector('.ai-container') || document.querySelector('.ai-page');
 
 let currentUser = null;
 let userEntries = [];
 let userMoods = [];
-let conversationContext = "";
+let conversationContext = '';
 let chatHistory = []; // { role: 'user'|'assistant', text, at }
 const MAX_STORED_MESSAGES = 80;
 
@@ -45,7 +62,6 @@ function escapeHtml(s) {
 }
 
 function formatMessageHtml(text) {
-  // Light markdown-ish: bold, newlines
   let t = escapeHtml(text);
   t = t.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
   t = t.replace(/\n/g, '<br>');
@@ -84,7 +100,8 @@ function addTypingIndicator() {
   typingDiv.className = 'typing-indicator';
   typingDiv.setAttribute('role', 'status');
   typingDiv.setAttribute('aria-label', 'AI is thinking');
-  typingDiv.innerHTML = '<span class="typing-label">AI is thinking</span><span class="typing-dots"><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span></span>'; 
+  typingDiv.innerHTML =
+    '<span class="typing-label">AI is thinking</span><span class="typing-dots"><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span></span>';
   messageDiv.appendChild(typingDiv);
   chatMessages.appendChild(messageDiv);
   chatMessages.scrollTop = chatMessages.scrollHeight;
@@ -115,25 +132,32 @@ function showSuccess(message) {
 
 function showSimpleDialog(message, opts) {
   opts = opts || {};
-  // Minimal fallback when main.js helpers are absent
   if (typeof showDialog === 'function') {
     showDialog(message, opts);
     return;
   }
   const overlay = document.createElement('div');
-  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
+  overlay.style.cssText =
+    'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
   const box = document.createElement('div');
-  box.style.cssText = 'background:#1a1440;border:1px solid rgba(255,255,255,.15);border-radius:16px;padding:24px;max-width:400px;color:#fff;font-family:Inter,system-ui,sans-serif';
+  box.style.cssText =
+    'background:#1a1440;border:1px solid rgba(255,255,255,.15);border-radius:16px;padding:24px;max-width:400px;color:#fff;font-family:Inter,system-ui,sans-serif';
   box.innerHTML = '<p style="margin:0 0 16px;line-height:1.5">' + escapeHtml(message) + '</p>';
   const row = document.createElement('div');
   row.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap';
-  (opts.buttons || [{ text: 'OK', onClick: () => {} }]).forEach(b => {
+  (opts.buttons || [{ text: 'OK', onClick: () => {} }]).forEach((b) => {
     const btn = document.createElement('button');
     btn.textContent = b.text;
     btn.className = b.class || 'btn';
-    btn.style.cssText = 'padding:8px 14px;border-radius:10px;border:none;cursor:pointer;font-weight:600;' +
-      (b.class && b.class.includes('primary') ? 'background:linear-gradient(90deg,#7b6cff,#4dd3ff);color:#041025;' : 'background:rgba(255,255,255,.1);color:#fff;');
-    btn.onclick = () => { document.body.removeChild(overlay); if (b.onClick) b.onClick(); };
+    btn.style.cssText =
+      'padding:8px 14px;border-radius:10px;border:none;cursor:pointer;font-weight:600;' +
+      (b.class && b.class.includes('primary')
+        ? 'background:linear-gradient(90deg,#7b6cff,#4dd3ff);color:#041025;'
+        : 'background:rgba(255,255,255,.1);color:#fff;');
+    btn.onclick = () => {
+      document.body.removeChild(overlay);
+      if (b.onClick) b.onClick();
+    };
     row.appendChild(btn);
   });
   box.appendChild(row);
@@ -150,11 +174,19 @@ function persistChatDebounced() {
 async function persistChat() {
   if (!currentUser || !chatHistory.length) return;
   try {
-    await db.collection('users').doc(currentUser.uid).collection('aiChats').doc('latest').set({
-      messages: chatHistory.slice(-MAX_STORED_MESSAGES),
-      updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
-      messageCount: chatHistory.length
-    }, { merge: true });
+    await db
+      .collection('users')
+      .doc(currentUser.uid)
+      .collection('aiChats')
+      .doc('latest')
+      .set(
+        {
+          messages: chatHistory.slice(-MAX_STORED_MESSAGES),
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          messageCount: chatHistory.length,
+        },
+        { merge: true }
+      );
   } catch (e) {
     console.warn('persistChat failed', e);
   }
@@ -163,15 +195,19 @@ async function persistChat() {
 async function loadChatHistory() {
   if (!currentUser || !chatMessages) return;
   try {
-    const snap = await db.collection('users').doc(currentUser.uid).collection('aiChats').doc('latest').get();
+    const snap = await db
+      .collection('users')
+      .doc(currentUser.uid)
+      .collection('aiChats')
+      .doc('latest')
+      .get();
     if (!snap.exists) return;
     const data = snap.data() || {};
     const msgs = Array.isArray(data.messages) ? data.messages : [];
     if (!msgs.length) return;
     chatHistory = msgs;
-    // Clear default welcome then re-render
     chatMessages.innerHTML = '';
-    msgs.forEach(m => {
+    msgs.forEach((m) => {
       if (m && m.text) addMessage(m.text, m.role === 'user' ? 'user' : 'assistant', false, true);
     });
   } catch (e) {
@@ -182,16 +218,28 @@ async function loadChatHistory() {
 async function loadUserData() {
   if (!currentUser) return;
   try {
-    const entriesSnap = await db.collection('users').doc(currentUser.uid).collection('entries').orderBy('createdAt', 'desc').limit(40).get();
-    userEntries = entriesSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    const entriesSnap = await db
+      .collection('users')
+      .doc(currentUser.uid)
+      .collection('entries')
+      .orderBy('createdAt', 'desc')
+      .limit(40)
+      .get();
+    userEntries = entriesSnap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
 
     let moodsSnap;
     try {
-      moodsSnap = await db.collection('users').doc(currentUser.uid).collection('moods').orderBy('createdAt', 'desc').limit(30).get();
+      moodsSnap = await db
+        .collection('users')
+        .doc(currentUser.uid)
+        .collection('moods')
+        .orderBy('createdAt', 'desc')
+        .limit(30)
+        .get();
     } catch (e) {
       moodsSnap = await db.collection('users').doc(currentUser.uid).collection('moods').limit(30).get();
     }
-    userMoods = moodsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    userMoods = moodsSnap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
 
     if (totalEntriesEl) totalEntriesEl.textContent = userEntries.length;
     if (totalMoodsEl) totalMoodsEl.textContent = userMoods.length;
@@ -204,19 +252,19 @@ async function loadUserData() {
 
 function buildConversationContext() {
   let context = "You are MyJournal+'s compassionate AI Assistant. Your role is to:\n";
-  context += "1. Analyze journal entries to identify patterns, themes, and emotional trends\n";
-  context += "2. Track mood data and provide insights about emotional well-being\n";
+  context += '1. Analyze journal entries to identify patterns, themes, and emotional trends\n';
+  context += '2. Track mood data and provide insights about emotional well-being\n';
   context += "3. Offer supportive, non-judgmental guidance based on the user's personal journal\n";
-  context += "4. Suggest actionable steps for mental health improvement\n";
-  context += "5. Celebrate progress and provide encouragement\n";
-  context += "6. Always prioritize mental health and suggest professional help if needed\n\n";
-  context += "IMPORTANT GUIDELINES:\n";
-  context += "- Be warm, empathetic, and genuinely supportive\n";
-  context += "- Never provide medical advice; suggest professional help when appropriate\n";
-  context += "- Use specific examples from their journal when relevant\n";
-  context += "- Acknowledge their feelings and validate their experiences\n";
-  context += "- Focus on growth, resilience, and positive coping strategies\n";
-  context += "- Keep responses concise but meaningful (2-4 short paragraphs max)\n\n";
+  context += '4. Suggest actionable steps for mental health improvement\n';
+  context += '5. Celebrate progress and provide encouragement\n';
+  context += '6. Always prioritize mental health and suggest professional help if needed\n\n';
+  context += 'IMPORTANT GUIDELINES:\n';
+  context += '- Be warm, empathetic, and genuinely supportive\n';
+  context += '- Never provide medical advice; suggest professional help when appropriate\n';
+  context += '- Use specific examples from their journal when relevant\n';
+  context += '- Acknowledge their feelings and validate their experiences\n';
+  context += '- Focus on growth, resilience, and positive coping strategies\n';
+  context += '- Keep responses concise but meaningful (2-4 short paragraphs max)\n\n';
 
   if (userEntries.length > 0) {
     context += "USER'S RECENT ENTRIES SUMMARY:\n";
@@ -226,21 +274,21 @@ function buildConversationContext() {
       const snippet = raw.substring(0, 160) + (raw.length > 160 ? '...' : '');
       context += `${idx + 1}. "${title}": ${snippet}\n`;
     });
-    context += "\n";
+    context += '\n';
   }
   if (userMoods.length > 0) {
     context += "USER'S MOOD HISTORY (Last 10):\n";
     const recentMoods = userMoods.slice(0, 10);
     const moodCounts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
-    recentMoods.forEach(mood => {
+    recentMoods.forEach((mood) => {
       const v = Number(mood.value || mood.mood || mood.score);
       if (moodCounts[v] !== undefined) moodCounts[v]++;
     });
     const moodLabels = { 1: 'Terrible', 2: 'Bad', 3: 'Okay', 4: 'Good', 5: 'Excellent' };
-    Object.keys(moodCounts).forEach(value => {
+    Object.keys(moodCounts).forEach((value) => {
       if (moodCounts[value] > 0) context += `${moodLabels[value]} (${value}): ${moodCounts[value]} times\n`;
     });
-    context += "\n";
+    context += '\n';
   }
   conversationContext = context;
 }
@@ -251,21 +299,49 @@ async function ensurePremiumAccessOrRedirect() {
       if (!user) {
         showSimpleDialog('AI Insights is a Premium feature. Please sign in and upgrade to access it.', {
           buttons: [
-            { text: 'Sign in', class: 'btn primary', onClick: () => { window.location.href = 'login.html'; } },
-            { text: 'Back', class: 'btn', onClick: () => { window.location.href = 'home.html'; } }
-          ]
+            {
+              text: 'Sign in',
+              class: 'btn primary',
+              onClick: () => {
+                window.location.href = 'login.html';
+              },
+            },
+            {
+              text: 'Back',
+              class: 'btn',
+              onClick: () => {
+                window.location.href = 'home.html';
+              },
+            },
+          ],
         });
         return resolve(false);
       }
       try {
-        const doc = await db.collection('users').doc(user.uid).get().catch(() => null);
+        const doc = await db
+          .collection('users')
+          .doc(user.uid)
+          .get()
+          .catch(() => null);
         const data = doc && doc.exists ? doc.data() : {};
         if (!data || !data.isPremium) {
           showSimpleDialog('AI Insights is a Premium feature. Upgrade to use it.', {
             buttons: [
-              { text: 'Upgrade', class: 'btn primary', onClick: () => { window.location.href = 'payment.html'; } },
-              { text: 'Back', class: 'btn', onClick: () => { window.location.href = 'home.html'; } }
-            ]
+              {
+                text: 'Upgrade',
+                class: 'btn primary',
+                onClick: () => {
+                  window.location.href = 'payment.html';
+                },
+              },
+              {
+                text: 'Back',
+                class: 'btn',
+                onClick: () => {
+                  window.location.href = 'home.html';
+                },
+              },
+            ],
           });
           return resolve(false);
         }
@@ -278,43 +354,160 @@ async function ensurePremiumAccessOrRedirect() {
   });
 }
 
+/**
+ * Core request to the secure backend.
+ * Returns the AI text on success.
+ * Throws a clear Error with diagnostic hints on failure.
+ */
 async function requestAI(prompt, maxTokens = 800) {
-  if (!auth.currentUser) throw new Error('Your session has expired. Sign in again and retry.');
-  if (!BACKEND_AI_INSIGHTS_URL) throw new Error('AI backend URL is missing. Set it to https://kelvin.unaux.com/api/ai-insights.php.');
+  if (!auth.currentUser) {
+    throw new Error('Your session has expired. Sign in again and retry.');
+  }
+
+  if (!BACKEND_AI_INSIGHTS_URL || BACKEND_AI_INSIGHTS_URL.includes('YOUR-VERCEL-PROJECT')) {
+    throw new Error(
+      'AI backend URL is not configured. Open ai-insights.js and set DEFAULT_BACKEND_URL to your Vercel endpoint (e.g. https://xxx.vercel.app/api/ai-insights), or set window.BACKEND_AI_INSIGHTS_URL before the script loads.'
+    );
+  }
+
   let response;
+  const pageOrigin = window.location.origin;
+  const startedAt = Date.now();
+
   try {
     const idToken = await auth.currentUser.getIdToken();
     response = await fetch(BACKEND_AI_INSIGHTS_URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idToken },
-      body: JSON.stringify({ prompt: String(prompt).slice(0, 24000), maxTokens: Math.min(1600, Math.max(128, Number(maxTokens) || 800)) })
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer ' + idToken,
+      },
+      body: JSON.stringify({
+        prompt: String(prompt).slice(0, 24000),
+        maxTokens: Math.min(1600, Math.max(128, Number(maxTokens) || 800)),
+      }),
     });
   } catch (error) {
-    // Browsers deliberately hide detailed CORS/network failures from JavaScript.
-    // Log useful context without logging the prompt, Firebase ID token, or API keys.
+    // Browsers hide detailed CORS/network failures from JavaScript.
     console.error('[MyJournal+ AI] Network/CORS request failed', {
       endpoint: BACKEND_AI_INSIGHTS_URL,
-      pageOrigin: window.location.origin,
+      pageOrigin,
       errorName: error && error.name ? error.name : 'UnknownError',
-      errorMessage: error && error.message ? error.message : String(error)
+      errorMessage: error && error.message ? error.message : String(error),
+      elapsedMs: Date.now() - startedAt,
     });
+
     throw new Error(
-      'The browser could not read a response from the AI backend. Check that the API URL is ' +
-      'https://kelvin.unaux.com/api/ai-insights.php and add this exact website origin to ' +
-      'allowed_origins in the server config.php: ' + window.location.origin +
-      '. Then test the POST request in the browser Network panel. Details were logged to the console.'
+      'Could not reach the AI backend.\n\n' +
+        'DIAGNOSIS:\n' +
+        '• Endpoint: ' +
+        BACKEND_AI_INSIGHTS_URL +
+        '\n' +
+        '• Page origin: ' +
+        pageOrigin +
+        '\n' +
+        '• Error: ' +
+        (error && error.message ? error.message : String(error)) +
+        '\n\n' +
+        'Checklist:\n' +
+        '1. Is the Vercel project deployed and the URL correct?\n' +
+        '2. Is this exact origin allowed? (see TRUSTED_ORIGINS + ALLOWED_ORIGINS in the backend)\n' +
+        '3. Open DevTools → Network, retry, and inspect the failed request.\n' +
+        '4. Check Vercel function logs for the requestId if any response reached the server.'
     );
   }
+
   let payload = {};
-  try { payload = await response.json(); } catch (_) { /* handled below */ }
+  const rawText = await response.text().catch(() => '');
+  try {
+    payload = rawText ? JSON.parse(rawText) : {};
+  } catch (_) {
+    // Non-JSON response (HTML error page, etc.)
+    console.error('[MyJournal+ AI] Non-JSON response', {
+      status: response.status,
+      statusText: response.statusText,
+      bodyPreview: rawText.slice(0, 400),
+      endpoint: BACKEND_AI_INSIGHTS_URL,
+      pageOrigin,
+    });
+    throw new Error(
+      'AI backend returned a non-JSON response (HTTP ' +
+        response.status +
+        ').\n\n' +
+        'DIAGNOSIS:\n' +
+        '• This usually means the URL is wrong, the serverless function crashed, or a platform error page was returned.\n' +
+        '• Body preview: ' +
+        rawText.slice(0, 180).replace(/\s+/g, ' ') +
+        '\n' +
+        '• Check Vercel logs for the function /api/ai-insights.'
+    );
+  }
+
   if (!response.ok) {
     const code = payload && payload.error ? payload.error : 'http_error';
-    const message = payload && payload.message ? payload.message : 'The AI service could not complete the request.';
-    const requestId = payload && payload.requestId ? ' (Reference: ' + payload.requestId + ')' : '';
-    throw new Error(message + ' [' + code + ', HTTP ' + response.status + ']' + requestId);
+    const message =
+      payload && payload.message ? payload.message : 'The AI service could not complete the request.';
+    const requestId = payload && payload.requestId ? payload.requestId : null;
+
+    console.error('[MyJournal+ AI] Backend error response', {
+      status: response.status,
+      code,
+      message,
+      requestId,
+      endpoint: BACKEND_AI_INSIGHTS_URL,
+      pageOrigin,
+      elapsedMs: Date.now() - startedAt,
+    });
+
+    // Friendly + diagnostic message for common codes
+    let hint = '';
+    switch (code) {
+      case 'authentication_required':
+      case 'invalid_session':
+        hint = ' Sign out and sign in again to refresh your Firebase token.';
+        break;
+      case 'premium_required':
+        hint = ' Your account is not marked isPremium:true in Firestore.';
+        break;
+      case 'origin_not_allowed':
+        hint =
+          ' Add this exact origin to the backend TRUSTED_ORIGINS list or the ALLOWED_ORIGINS env var: ' +
+          pageOrigin;
+        break;
+      case 'server_not_configured':
+        hint =
+          ' Set GEMINI_API_KEY, FIREBASE_WEB_API_KEY and FIREBASE_PROJECT_ID in the Vercel project environment variables, then redeploy.';
+        break;
+      case 'rate_limit_exceeded':
+      case 'gemini_quota_exceeded':
+        hint = ' Wait about a minute and try again.';
+        break;
+      case 'gemini_key_rejected':
+      case 'gemini_model_not_found':
+        hint = ' Check GEMINI_API_KEY and GEMINI_MODEL in Vercel env vars.';
+        break;
+      default:
+        hint = requestId ? ' Reference: ' + requestId : '';
+    }
+
+    throw new Error(message + ' [' + code + ', HTTP ' + response.status + ']' + (requestId ? ' (ref: ' + requestId + ')' : '') + hint);
   }
+
   const result = payload.text || payload.response || payload.output || '';
-  if (!result) throw new Error('The AI service returned an empty response. Reference: ' + (payload.requestId || 'not available'));
+  if (!result) {
+    throw new Error(
+      'The AI service returned an empty response.' +
+        (payload.requestId ? ' Reference: ' + payload.requestId : '')
+    );
+  }
+
+  console.info('[MyJournal+ AI] Success', {
+    model: payload.model,
+    requestId: payload.requestId,
+    chars: result.length,
+    elapsedMs: Date.now() - startedAt,
+  });
+
   return result;
 }
 
@@ -324,7 +517,7 @@ function selectedPeriodData() {
   if (selected === 'all') return { entries: userEntries, moods: userMoods, label: 'all available history' };
   const days = Math.max(1, Number(selected) || 30);
   const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
-  const getTime = item => {
+  const getTime = (item) => {
     const raw = item.createdAt || item.date || item.timestamp || item.updatedAt;
     if (raw && typeof raw.toDate === 'function') return raw.toDate().getTime();
     if (raw && typeof raw.seconds === 'number') return raw.seconds * 1000;
@@ -332,8 +525,15 @@ function selectedPeriodData() {
     const parsed = raw ? Date.parse(raw) : NaN;
     return Number.isFinite(parsed) ? parsed : NaN;
   };
-  const within = item => { const t = getTime(item); return !Number.isFinite(t) || t >= cutoff; };
-  return { entries: userEntries.filter(within), moods: userMoods.filter(within), label: 'the last ' + days + ' days' };
+  const within = (item) => {
+    const t = getTime(item);
+    return !Number.isFinite(t) || t >= cutoff;
+  };
+  return {
+    entries: userEntries.filter(within),
+    moods: userMoods.filter(within),
+    label: 'the last ' + days + ' days',
+  };
 }
 
 function setText(id, value) {
@@ -342,12 +542,19 @@ function setText(id, value) {
 }
 
 function safeJsonFromAI(raw) {
-  const cleaned = String(raw || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
-  try { return JSON.parse(cleaned); } catch (_) {
+  const cleaned = String(raw || '')
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/, '');
+  try {
+    return JSON.parse(cleaned);
+  } catch (_) {
     const first = cleaned.indexOf('{');
     const last = cleaned.lastIndexOf('}');
     if (first >= 0 && last > first) {
-      try { return JSON.parse(cleaned.slice(first, last + 1)); } catch (_) {}
+      try {
+        return JSON.parse(cleaned.slice(first, last + 1));
+      } catch (_) {}
     }
   }
   return null;
@@ -358,14 +565,31 @@ function renderRecommendations(items) {
   if (!root) return;
   const recommendations = Array.isArray(items) ? items.slice(0, 5) : [];
   if (!recommendations.length) {
-    root.innerHTML = '<div class="recommendation"><div class="recommendation-icon">💡</div><div><h3>Keep reflecting</h3><p>Write one honest sentence about what mattered most today.</p><div class="recommendation-actions"><button type="button" data-action="reflection">Write reflection</button><button type="button" data-action="reminder">Plan a reminder</button></div></div></div>';
+    root.innerHTML =
+      '<div class="recommendation"><div class="recommendation-icon">💡</div><div><h3>Keep reflecting</h3><p>Write one honest sentence about what mattered most today.</p><div class="recommendation-actions"><button type="button" data-action="reflection">Write reflection</button><button type="button" data-action="reminder">Plan a reminder</button></div></div></div>';
     return;
   }
-  root.innerHTML = recommendations.map((item, index) => {
-    const title = escapeHtml(typeof item === 'string' ? item : (item.title || 'Reflection idea'));
-    const description = escapeHtml(typeof item === 'string' ? '' : (item.description || item.action || 'Try this at your own pace.'));
-    return '<div class="recommendation"><div class="recommendation-icon">' + (index === 0 ? '💡' : '🌱') + '</div><div><h3>' + title + '</h3><p>' + description + '</p><div class="recommendation-actions"><button type="button" data-action="reflection" data-recommendation="' + title + '">Write reflection</button><button type="button" data-action="reminder" data-recommendation="' + title + '">Plan a reminder</button></div></div></div>';
-  }).join('');
+  root.innerHTML = recommendations
+    .map((item, index) => {
+      const title = escapeHtml(typeof item === 'string' ? item : item.title || 'Reflection idea');
+      const description = escapeHtml(
+        typeof item === 'string' ? '' : item.description || item.action || 'Try this at your own pace.'
+      );
+      return (
+        '<div class="recommendation"><div class="recommendation-icon">' +
+        (index === 0 ? '💡' : '🌱') +
+        '</div><div><h3>' +
+        title +
+        '</h3><p>' +
+        description +
+        '</p><div class="recommendation-actions"><button type="button" data-action="reflection" data-recommendation="' +
+        title +
+        '">Write reflection</button><button type="button" data-action="reminder" data-recommendation="' +
+        title +
+        '">Plan a reminder</button></div></div></div>'
+      );
+    })
+    .join('');
 }
 
 async function generateInsights() {
@@ -384,31 +608,51 @@ async function generateInsights() {
   const chart = document.getElementById('moodChart');
   if (chart) chart.textContent = 'Preparing your mood visualization…';
 
-  // Show the same visible thinking state in the chat while the analysis runs.
   addTypingIndicator();
   try {
-    const entryData = entries.slice(0, 35).map(e => ({
+    const entryData = entries.slice(0, 35).map((e) => ({
       title: String(e.title || 'Untitled').slice(0, 100),
-      content: String(e.content || e.body || e.text || '').replace(/<\/?[^>]+(>|$)/g, '').slice(0, 900),
-      date: String((e.createdAt && e.createdAt.toDate ? e.createdAt.toDate().toISOString() : e.date || '')).slice(0, 40)
+      content: String(e.content || e.body || e.text || '')
+        .replace(/<\/?[^>]+(>|$)/g, '')
+        .slice(0, 900),
+      date: String(
+        e.createdAt && e.createdAt.toDate ? e.createdAt.toDate().toISOString() : e.date || ''
+      ).slice(0, 40),
     }));
-    const moodData = moods.slice(0, 60).map(m => ({
+    const moodData = moods.slice(0, 60).map((m) => ({
       value: Number(m.value || m.mood || m.score),
-      date: String((m.createdAt && m.createdAt.toDate ? m.createdAt.toDate().toISOString() : m.date || '')).slice(0, 40),
-      note: String(m.note || m.notes || '').slice(0, 200)
+      date: String(
+        m.createdAt && m.createdAt.toDate ? m.createdAt.toDate().toISOString() : m.date || ''
+      ).slice(0, 40),
+      note: String(m.note || m.notes || '').slice(0, 200),
     }));
-    const prompt = conversationContext + '\nAnalyze only the user data supplied below for ' + label + '. Return ONLY valid JSON with keys summary, emotionalInsight, themesInsight, moodInsight, growthInsight, moodTrendLabel, recommendations (array of objects with title and description), themes (array of strings), and practicalNextStep. Be compassionate and avoid diagnosing or claiming certainty. If data is limited, state that clearly. Do not invent patterns unsupported by data.\nUSER DATA:\n' + JSON.stringify({ entries: entryData, moods: moodData });
+    const prompt =
+      conversationContext +
+      '\nAnalyze only the user data supplied below for ' +
+      label +
+      '. Return ONLY valid JSON with keys summary, emotionalInsight, themesInsight, moodInsight, growthInsight, moodTrendLabel, recommendations (array of objects with title and description), themes (array of strings), and practicalNextStep. Be compassionate and avoid diagnosing or claiming certainty. If data is limited, state that clearly. Do not invent patterns unsupported by data.\nUSER DATA:\n' +
+      JSON.stringify({ entries: entryData, moods: moodData });
     const raw = await requestAI(prompt, 1200);
     const data = safeJsonFromAI(raw);
     if (!data) {
-      // Still make useful output if the model returned prose rather than JSON.
       setText('aiSummary', raw);
       setText('emotionalInsight', 'See the summary above for the generated analysis.');
       setText('themesInsight', 'Ask the assistant to list recurring themes for a more focused breakdown.');
-      setText('moodInsight', moods.length ? 'Your available mood logs were included in the analysis.' : 'No mood logs were found in this period.');
+      setText(
+        'moodInsight',
+        moods.length ? 'Your available mood logs were included in the analysis.' : 'No mood logs were found in this period.'
+      );
       setText('growthInsight', 'Use the summary above as a starting point for reflection.');
-      renderRecommendations([{title:'Reflect on the analysis', description:'Write down one observation that feels accurate and one question you want to explore.'}]);
-      addMessage('Your journal analysis is ready. I could not format every section automatically, so the main summary is shown in the overview.', 'assistant');
+      renderRecommendations([
+        {
+          title: 'Reflect on the analysis',
+          description: 'Write down one observation that feels accurate and one question you want to explore.',
+        },
+      ]);
+      addMessage(
+        'Your journal analysis is ready. I could not format every section automatically, so the main summary is shown in the overview.',
+        'assistant'
+      );
     } else {
       setText('aiSummary', data.summary || 'The AI did not provide a summary.');
       setText('emotionalInsight', data.emotionalInsight || 'Not enough data to identify an emotional pattern.');
@@ -419,10 +663,24 @@ async function generateInsights() {
       const themesEl = document.getElementById('themeList');
       if (themesEl) {
         const themes = Array.isArray(data.themes) ? data.themes.slice(0, 8) : [];
-        themesEl.innerHTML = themes.length ? themes.map((theme, i) => '<div class="theme-row"><span class="theme-name">' + escapeHtml(theme) + '</span><span class="theme-frequency">' + (i + 1) + '</span><span class="theme-trend">Observed</span></div>').join('') : '<div class="theme-row"><span class="theme-name">No clear themes yet</span><span class="theme-frequency">—</span><span class="theme-trend">Keep journaling</span></div>';
+        themesEl.innerHTML = themes.length
+          ? themes
+              .map(
+                (theme, i) =>
+                  '<div class="theme-row"><span class="theme-name">' +
+                  escapeHtml(theme) +
+                  '</span><span class="theme-frequency">' +
+                  (i + 1) +
+                  '</span><span class="theme-trend">Observed</span></div>'
+              )
+              .join('')
+          : '<div class="theme-row"><span class="theme-name">No clear themes yet</span><span class="theme-frequency">—</span><span class="theme-trend">Keep journaling</span></div>';
       }
       renderRecommendations(data.recommendations);
-      addMessage('Your journal insights are ready. I have updated the overview, key insights, themes, and recommendations using the available data.', 'assistant');
+      addMessage(
+        'Your journal insights are ready. I have updated the overview, key insights, themes, and recommendations using the available data.',
+        'assistant'
+      );
     }
     renderMoodSummary(moods);
   } catch (error) {
@@ -438,11 +696,14 @@ async function generateInsights() {
 }
 
 function renderMoodSummary(moods) {
-  const valid = moods.map(m => Number(m.value || m.mood || m.score)).filter(v => Number.isFinite(v) && v >= 1 && v <= 5);
-  const avg = valid.length ? valid.reduce((a,b) => a+b, 0) / valid.length : null;
+  const valid = moods
+    .map((m) => Number(m.value || m.mood || m.score))
+    .filter((v) => Number.isFinite(v) && v >= 1 && v <= 5);
+  const avg = valid.length ? valid.reduce((a, b) => a + b, 0) / valid.length : null;
   setText('averageMood', avg == null ? '—' : avg.toFixed(1) + ' / 5');
-  setText('positiveMood', valid.length ? Math.round(valid.filter(v => v >= 4).length / valid.length * 100) + '%' : '—');
-  const variance = valid.length && avg != null ? valid.reduce((sum, v) => sum + Math.pow(v - avg, 2), 0) / valid.length : null;
+  setText('positiveMood', valid.length ? Math.round((valid.filter((v) => v >= 4).length / valid.length) * 100) + '%' : '—');
+  const variance =
+    valid.length && avg != null ? valid.reduce((sum, v) => sum + Math.pow(v - avg, 2), 0) / valid.length : null;
   setText('moodVariation', variance == null ? '—' : Math.sqrt(variance).toFixed(2));
   setText('overallMood', avg == null ? '—' : avg >= 4 ? 'Positive' : avg >= 3 ? 'Mixed' : 'Low');
   setText('moodStability', valid.length < 2 ? 'More data needed' : Math.sqrt(variance) < 0.8 ? 'Fairly steady' : 'Variable');
@@ -450,9 +711,26 @@ function renderMoodSummary(moods) {
   setText('growthScore', userEntries.length >= 10 ? 'Building' : userEntries.length >= 3 ? 'Emerging' : 'Early stage');
   const chart = document.getElementById('moodChart');
   if (!chart) return;
-  if (!valid.length) { chart.textContent = 'Add mood logs to see a mood visualization.'; return; }
-  const counts = [1,2,3,4,5].map(n => valid.filter(v => v === n).length);
-  chart.innerHTML = '<div class="mood-bars" role="img" aria-label="Mood log counts from 1 to 5">' + counts.map((count, i) => '<div class="mood-bar-column"><div class="mood-bar-count">' + count + '</div><div class="mood-bar" style="height:' + Math.max(6, count / Math.max(...counts) * 100) + '%"></div><span>' + (i + 1) + '/5</span></div>').join('') + '</div>';
+  if (!valid.length) {
+    chart.textContent = 'Add mood logs to see a mood visualization.';
+    return;
+  }
+  const counts = [1, 2, 3, 4, 5].map((n) => valid.filter((v) => v === n).length);
+  chart.innerHTML =
+    '<div class="mood-bars" role="img" aria-label="Mood log counts from 1 to 5">' +
+    counts
+      .map(
+        (count, i) =>
+          '<div class="mood-bar-column"><div class="mood-bar-count">' +
+          count +
+          '</div><div class="mood-bar" style="height:' +
+          Math.max(6, (count / Math.max(...counts)) * 100) +
+          '%"></div><span>' +
+          (i + 1) +
+          '/5</span></div>'
+      )
+      .join('') +
+    '</div>';
 }
 
 async function sendMessage(presetText) {
@@ -467,12 +745,16 @@ async function sendMessage(presetText) {
   if (sendBtn) sendBtn.disabled = true;
 
   try {
-    const recentTurns = chatHistory.slice(-8).map(m =>
-      (m.role === 'user' ? 'User: ' : 'Assistant: ') + m.text
-    ).join('\n');
-    const systemPrompt = conversationContext +
+    const recentTurns = chatHistory
+      .slice(-8)
+      .map((m) => (m.role === 'user' ? 'User: ' : 'Assistant: ') + m.text)
+      .join('\n');
+    const systemPrompt =
+      conversationContext +
       (recentTurns ? '\nRecent conversation:\n' + recentTurns + '\n' : '') +
-      '\nUser question: ' + text + '\n\nProvide a warm, supportive response (concise).';
+      '\nUser question: ' +
+      text +
+      '\n\nProvide a warm, supportive response (concise).';
 
     const responseText = await requestAI(systemPrompt, 600);
 
@@ -481,7 +763,9 @@ async function sendMessage(presetText) {
   } catch (error) {
     removeTypingIndicator();
     console.error('Error calling AI:', error);
-    showError('AI request failed: ' + (error && error.message ? error.message.slice(0, 160) : 'Please try again later.'));
+    showError(
+      'AI request failed: ' + (error && error.message ? error.message.slice(0, 280) : 'Please try again later.')
+    );
   } finally {
     if (sendBtn) sendBtn.disabled = false;
   }
@@ -490,25 +774,37 @@ async function sendMessage(presetText) {
 sendBtn && sendBtn.addEventListener('click', () => sendMessage());
 const generateInsightsBtn = document.getElementById('generateInsightsBtn');
 generateInsightsBtn && generateInsightsBtn.addEventListener('click', generateInsights);
-document.querySelectorAll('.quick-btn').forEach(button => {
+document.querySelectorAll('.quick-btn').forEach((button) => {
   button.type = 'button';
   button.addEventListener('click', () => {
     const prompt = button.getAttribute('data-prompt') || button.textContent.trim();
-    if (prompt) { sendMessage(prompt); if (chatMessages) chatMessages.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+    if (prompt) {
+      sendMessage(prompt);
+      if (chatMessages) chatMessages.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
   });
 });
 const recommendationsRoot = document.getElementById('recommendations');
-recommendationsRoot && recommendationsRoot.addEventListener('click', event => {
-  const button = event.target.closest('button[data-action]');
-  if (!button) return;
-  const idea = button.getAttribute('data-recommendation') || 'my personal wellbeing';
-  if (button.dataset.action === 'reflection') {
-    sendMessage('Help me write a thoughtful journal reflection about this recommendation: ' + idea + '. Give me a few prompts and a short fill-in template.');
-  } else if (button.dataset.action === 'reminder') {
-    sendMessage('Help me turn this recommendation into a realistic reminder: ' + idea + '. Suggest a reminder title, a suitable time, and a small action. Be clear that you are helping me plan it, not setting a device reminder.');
-  }
-  if (chatMessages) chatMessages.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-});
+recommendationsRoot &&
+  recommendationsRoot.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-action]');
+    if (!button) return;
+    const idea = button.getAttribute('data-recommendation') || 'my personal wellbeing';
+    if (button.dataset.action === 'reflection') {
+      sendMessage(
+        'Help me write a thoughtful journal reflection about this recommendation: ' +
+          idea +
+          '. Give me a few prompts and a short fill-in template.'
+      );
+    } else if (button.dataset.action === 'reminder') {
+      sendMessage(
+        'Help me turn this recommendation into a realistic reminder: ' +
+          idea +
+          '. Suggest a reminder title, a suitable time, and a small action. Be clear that you are helping me plan it, not setting a device reminder.'
+      );
+    }
+    if (chatMessages) chatMessages.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
 if (userInput) {
   userInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -522,23 +818,27 @@ if (userInput) {
   });
 }
 
-clearChatBtn && clearChatBtn.addEventListener('click', async () => {
-  if (!confirm('Clear all chat messages? This removes saved history too.')) return;
-  chatHistory = [];
-  if (chatMessages) {
-    chatMessages.innerHTML = '<div class="message system"><div class="message-content">👋 Welcome to your AI Journal Assistant! I\'m here to help you analyze your entries, understand your moods, and provide personalized insights for your mental wellbeing.</div></div>';
-  }
-  if (currentUser) {
-    try {
-      await db.collection('users').doc(currentUser.uid).collection('aiChats').doc('latest').delete();
-    } catch (e) { /* ok */ }
-  }
-  showSuccess('Chat cleared');
-});
+clearChatBtn &&
+  clearChatBtn.addEventListener('click', async () => {
+    if (!confirm('Clear all chat messages? This removes saved history too.')) return;
+    chatHistory = [];
+    if (chatMessages) {
+      chatMessages.innerHTML =
+        '<div class="message system"><div class="message-content">👋 Welcome to your AI Journal Assistant! I\'m here to help you analyze your entries, understand your moods, and provide personalized insights for your mental wellbeing.</div></div>';
+    }
+    if (currentUser) {
+      try {
+        await db.collection('users').doc(currentUser.uid).collection('aiChats').doc('latest').delete();
+      } catch (e) {
+        /* ok */
+      }
+    }
+    showSuccess('Chat cleared');
+  });
 
 // FAQ / quick prompts
-document.querySelectorAll('.faq-item').forEach(item => {
-  item.addEventListener('click', event => {
+document.querySelectorAll('.faq-item').forEach((item) => {
+  item.addEventListener('click', (event) => {
     if (event.target.closest('a,button')) return;
     const q = item.getAttribute('data-faq') || item.textContent;
     if (q) sendMessage(q);
@@ -571,9 +871,15 @@ document.querySelectorAll('.faq-item').forEach(item => {
     await loadChatHistory();
     if (!chatHistory.length) {
       if (userEntries.length === 0 && userMoods.length === 0) {
-        addMessage("Welcome! I notice you don't have any entries yet. Start journaling, and I'll help you gain insights about your thoughts, feelings, and growth. 📝", 'assistant');
+        addMessage(
+          "Welcome! I notice you don't have any entries yet. Start journaling, and I'll help you gain insights about your thoughts, feelings, and growth. 📝",
+          'assistant'
+        );
       } else {
-        addMessage(`Great to see you again! I've reviewed your ${userEntries.length} entries and ${userMoods.length} mood logs. Ask me anything about your journal journey, and I'll provide personalized insights. 🌟`, 'assistant');
+        addMessage(
+          `Great to see you again! I've reviewed your ${userEntries.length} entries and ${userMoods.length} mood logs. Ask me anything about your journal journey, and I'll provide personalized insights. 🌟`,
+          'assistant'
+        );
       }
     }
   });
