@@ -70,19 +70,19 @@ if(document.body)apply();else document.addEventListener('DOMContentLoaded',apply
       <h1 class="logo-title">MyJournal+</h1>
       <p class="site-desc small">Write and format your entry</p>
     </div>
-    <div class="header-right">
-      <a href="home" class="btn">Back</a>
- <button id="save-entry" class="btn primary">Save</button>
+    <div class="header-right editor-header-actions">
+      <a href="home" class="btn editor-nav-btn">Back</a>
+ <button id="save-entry" class="btn primary editor-save-btn">Save</button>
     </div>
   </header>
 
   <main class="editor-page glass" role="main">
 
     <!-- Top toolbar row: Themes + AI + Tags + Premium CTA -->
-    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
-      <div style="display:flex;gap:8px;align-items:center">
+    <div class="editor-top-row">
+      <div class="editor-theme-actions">
         <button id="theme-toggle" class="btn small" title="Themes">Apply 🎨 Themes</button>
-        <div id="theme-palette" style="display:none;gap:8px;flex-wrap:wrap;justify-content:flex-start;padding:12px;border-radius:12px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.04)"></div>
+        <div id="theme-palette" class="theme-selection-panel" style="display:none"></div>
       </div>
 
     </div>
@@ -130,9 +130,9 @@ if(document.body)apply();else document.addEventListener('DOMContentLoaded',apply
        
       
       </div>
-    </div>
 
     <div id="entry-content" class="entry-editor" contenteditable="true" spellcheck="true" aria-label="Entry content" aria-placeholder="Write your thoughts here..."></div>
+    <div id="word-count-display" class="word-count-display" aria-live="polite">Words: 0</div>
   </main>
 
   <footer style="width:95%;display:inline;justify-content:space-between;text-align:center;align-items:center;margin-top:10px">
@@ -150,6 +150,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-messaging-compat.js"></script>
 
   <!-- main.js contains the premium modal, editor logic, and save handlers -->
+  <script src="js/subscription-config.js"></script>
   <script src="main.js"></script>
 
 <script src="/pwa-install.js" defer></script>
