@@ -367,7 +367,7 @@ function ensureManualVerifyModal() {
       <input id="mj-paypal-tx" type="text" placeholder="e.g. 8HX12345AB6789012" />
 
       <label class="input-label" style="margin-top:10px">Your MyJournal+ Email</label>
-      <input id="mj-paypal-email" type="email" placeholder="admin@myjournalplus.com" />
+      <input id="mj-paypal-email" type="email" placeholder="support@myjournalplus.com" />
 
       <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
         <button id="mj-verify-cancel" class="btn">Cancel</button>
