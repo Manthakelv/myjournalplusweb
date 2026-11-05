@@ -89,6 +89,19 @@
     .plan-btn .plan-name { font-size: 12px; opacity: .75; margin-bottom: 4px; }
     .plan-btn .plan-price { font-size: 22px; font-weight: 900; }
     .plan-btn .plan-note { font-size: 11px; opacity: .6; margin-top: 2px; }
+    .plan-btn .plan-badge {
+      display: inline-flex;
+      margin-bottom: 8px;
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .3px;
+      background: rgba(77,211,255,.14);
+      border: 1px solid rgba(77,211,255,.45);
+      color: #9cecff;
+      padding: 3px 7px;
+      border-radius: 999px;
+    }
     .features {
       display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
       list-style: none; padding: 0; margin: 0 0 22px;
@@ -175,22 +188,23 @@
       <div class="section-label">1. Choose your plan</div>
       <div class="plans">
         <button type="button" class="plan-btn" data-plan="monthly">
-          <div class="plan-name">Monthly</div>
-          <div class="plan-price">$2.49</div>
-          <div class="plan-note">billed monthly</div>
+          <div class="plan-name" id="plan-monthly-name">Monthly</div>
+          <div class="plan-price" id="plan-monthly-price">$2.49/month</div>
+          <div class="plan-note" id="plan-monthly-note">Billed monthly</div>
         </button>
-        <button type="button" class="plan-btn" data-plan="yearly">
-          <div class="plan-name">Yearly</div>
-          <div class="plan-price">$20</div>
-          <div class="plan-note">best value · / year</div>
+        <button type="button" class="plan-btn selected recommended" data-plan="yearly">
+          <div class="plan-badge">Most Popular</div>
+          <div class="plan-name" id="plan-yearly-name">Annual</div>
+          <div class="plan-price" id="plan-yearly-price">$20/year</div>
+          <div class="plan-note" id="plan-yearly-note">Best value for regular journaling</div>
         </button>
-        <button type="button" class="plan-btn selected" data-plan="lifetime">
-          <div class="plan-name">Lifetime</div>
-          <div class="plan-price">$49.99</div>
-          <div class="plan-note">one-time payment</div>
+        <button type="button" class="plan-btn" data-plan="lifetime">
+          <div class="plan-name" id="plan-lifetime-name">Lifetime</div>
+          <div class="plan-price" id="plan-lifetime-price">$49.99 one-time</div>
+          <div class="plan-note" id="plan-lifetime-note">Single payment, lifetime access</div>
         </button>
       </div>
-      <input type="hidden" id="selected-plan" value="lifetime">
+      <input type="hidden" id="selected-plan" value="yearly">
 
       <div class="section-label">What you get</div>
       <ul class="features">
@@ -269,6 +283,7 @@
   </script>
  
 
+  <script src="js/subscription-config.js"></script>
   <script>
 (function () {
   // ========== CONFIG ==========
@@ -279,6 +294,43 @@
   // PayPal/Card payment link:
   // Replace the empty string below with your PayPal payment link.
   const PAYPAL_PAYMENT_LINK = 'https://www.paypal.com/ncp/payment/HCFCZ72G56G4Y';
+
+  const SUBSCRIPTION = window.MJ_SUBSCRIPTION_CONFIG || { plans: [] };
+
+  function applyPricingConfig() {
+    const planMap = {};
+    (SUBSCRIPTION.plans || []).forEach(plan => { planMap[plan.id] = plan; });
+    const monthly = planMap.monthly;
+    const yearly = planMap.yearly;
+    const lifetime = planMap.lifetime;
+
+    if (monthly) {
+      const monthlyName = document.getElementById('plan-monthly-name');
+      const monthlyPrice = document.getElementById('plan-monthly-price');
+      const monthlyNote = document.getElementById('plan-monthly-note');
+      if (monthlyName) monthlyName.textContent = monthly.shortLabel || monthly.label;
+      if (monthlyPrice) monthlyPrice.textContent = monthly.priceDisplay;
+      if (monthlyNote) monthlyNote.textContent = monthly.note || '';
+    }
+    if (yearly) {
+      const yearlyName = document.getElementById('plan-yearly-name');
+      const yearlyPrice = document.getElementById('plan-yearly-price');
+      const yearlyNote = document.getElementById('plan-yearly-note');
+      if (yearlyName) yearlyName.textContent = yearly.shortLabel || yearly.label;
+      if (yearlyPrice) yearlyPrice.textContent = yearly.priceDisplay;
+      if (yearlyNote) yearlyNote.textContent = yearly.note || '';
+    }
+    if (lifetime) {
+      const lifetimeName = document.getElementById('plan-lifetime-name');
+      const lifetimePrice = document.getElementById('plan-lifetime-price');
+      const lifetimeNote = document.getElementById('plan-lifetime-note');
+      if (lifetimeName) lifetimeName.textContent = lifetime.shortLabel || lifetime.label;
+      if (lifetimePrice) lifetimePrice.textContent = lifetime.priceDisplay;
+      if (lifetimeNote) lifetimeNote.textContent = lifetime.note || '';
+    }
+  }
+
+  applyPricingConfig();
 
   // ========== Plan selection ==========
   document.querySelectorAll('.plan-btn').forEach(btn => {

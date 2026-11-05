@@ -57,6 +57,33 @@ function readCachedPremium() {
   try { return localStorage.getItem('mj_is_premium') === '1'; } catch (e) { return false; }
 }
 
+function getSubscriptionConfig() {
+  const fallback = {
+    paymentRoute: '/payment',
+    plans: [
+      { id: 'monthly', label: 'Monthly Premium', shortLabel: 'Monthly', priceDisplay: '$2.49/month', note: 'Billed monthly' },
+      { id: 'yearly', label: 'Annual Premium', shortLabel: 'Annual', priceDisplay: '$20/year', note: 'Best value for regular journaling', highlight: true },
+      { id: 'lifetime', label: 'Lifetime Premium', shortLabel: 'Lifetime', priceDisplay: '$49.99 one-time', note: 'Single payment, lifetime access' }
+    ],
+    benefits: [
+      'Unlimited words per entry',
+      'Advanced journal formatting',
+      'Premium themes and customization',
+      'AI-powered insights',
+      'Mood analytics',
+      'PDF and Excel exports',
+      'PIN protection and multi-device sync'
+    ]
+  };
+  if (!window.MJ_SUBSCRIPTION_CONFIG || !Array.isArray(window.MJ_SUBSCRIPTION_CONFIG.plans)) return fallback;
+  return window.MJ_SUBSCRIPTION_CONFIG;
+}
+
+function getPaymentRoute() {
+  const route = (getSubscriptionConfig().paymentRoute || '/payment').trim();
+  return route || '/payment';
+}
+
 function loadRemoteAdminConfig() {
   if (!auth.currentUser) return;
   // Feature flags + slots from admin dashboard
@@ -255,41 +282,52 @@ function showError(x) {
 // ===========================
 function ensurePremiumModal() {
   if (document.getElementById('mj-premium-overlay')) return;
+  const subscription = getSubscriptionConfig();
+  const benefits = (subscription.benefits || []).map(b => `<li>${b}</li>`).join('');
+  const cards = (subscription.plans || []).map(plan => `
+      <article class="mj-plan-card${plan.highlight ? ' featured' : ''}" data-plan="${plan.id}">
+        ${plan.highlight ? '<div class="mj-plan-badge">Most Popular</div>' : ''}
+        <h4>${plan.label || plan.shortLabel || plan.id}</h4>
+        <div class="mj-plan-price">${plan.priceDisplay || ''}</div>
+        <p>${plan.note || ''}</p>
+      </article>
+    `).join('');
+
   const container = document.createElement('div');
   container.id = 'mj-premium-overlay';
   container.className = 'modal hidden';
   container.style = 'display:none;align-items:center;justify-content:center;position:fixed;inset:0;z-index:99999;';
   container.innerHTML = `
-    <div class="modal-card small" role="dialog" aria-modal="true" style="width:92%;max-width:660px;border-radius:12px;padding:18px;background:linear-gradient(180deg,#0b1220,#071029);border:1px solid rgba(255,255,255,0.04);color:var(--text-main);">
-      <div style="display:flex;justify-content:space-between;align-items:center">
+    <div class="modal-card small mj-premium-dialog" role="dialog" aria-modal="true">
+      <div class="mj-premium-head">
         <h3 style="margin:0;color:var(--accent-2)">Unlock Premium — choose your plan</h3>
-        <button id="mj-premium-close" class="btn ghost" title="Close">×</button>
+        <button id="mj-premium-close" class="btn ghost" title="Close" type="button">×</button>
       </div>
-      <p style="color:var(--text-muted);margin-top:8px">
+      <p class="mj-premium-copy">
         Unlock unlimited words per entry, advanced formatting, themes, AI insights, mood analytics, PDF/Excel export, and access to the premium Mood tracker.
       </p>
-      <ul style="color:var(--text-muted);margin-top:8px">
-        <li>One-time lifetime access</li>
-        <li>Secure PayPal or TNM Mpamba payment</li>
-        <li>Instant account upgrade after verification</li>
-      </ul>
-      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px">
-        <button class="btn">Back</button>
-        <a href="/payment" id="mj-pay-paypal" class="btn primary">Go to Payment</a>
+      <div class="mj-plan-grid">
+        ${cards}
       </div>
-      <div id="mj-premium-footer" style="margin-top:12px;color:var(--text-muted);font-size:13px">You will be redirected to complete payment. Your account will upgrade automatically after verification.</div>
+      <ul class="mj-premium-benefits">
+        ${benefits}
+      </ul>
+      <div class="mj-premium-actions">
+        <button id="mj-premium-back" class="btn" type="button">Back</button>
+        <a href="${getPaymentRoute()}" id="mj-go-payment" class="btn primary mj-go-payment-btn">Go to Payment Page</a>
+      </div>
+      <div id="mj-premium-footer" class="mj-premium-footer">You will be redirected to complete payment. Your account will upgrade automatically after verification.</div>
     </div>`;
   document.body.appendChild(container);
 
   bindOnce($('#mj-premium-close'), 'click', () => closePremiumModal());
   bindOnce($('#mj-premium-back'), 'click', () => closePremiumModal());
-  bindOnce($('#mj-pay-paypal'), 'click', async () => {
-    const u = auth.currentUser;
-    if (!u) { showDialog('Please sign in to purchase'); return; }
-    try {
-      openManualVerifyModal();
-    } catch (e) { console.error(e); showError('Payment initiation failed'); }
+  bindOnce($('#mj-go-payment'), 'click', (e) => {
+    e.preventDefault();
+    closePremiumModal();
+    window.location.href = getPaymentRoute();
   });
+  bindOnce(container, 'click', (e) => { if (e.target === container) closePremiumModal(); });
 }
 
 function openPremiumModal() {
@@ -1008,9 +1046,15 @@ function exportEntriesToCSV(entries) {
 // ===========================
 function getWordCount(htmlContent) {
   if (!htmlContent) return 0;
-  const text = htmlContent.replace(/<\/?[^>]+(>|$)/g, '').trim();
+  const temp = document.createElement('div');
+  temp.innerHTML = htmlContent;
+  const text = ((temp.textContent || temp.innerText || '') + '')
+    .replace(/\u00A0/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
   if (!text) return 0;
-  return text.split(/\s+/).filter(w => w.length > 0).length;
+  const words = text.match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu);
+  return words ? words.length : 0;
 }
 
 async function checkWordLimit(uid, wordCount) {
@@ -1413,6 +1457,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // UPGRADE/EXPORT BUTTONS
   const upgradeBtn = document.getElementById('upgrade-btn');
+  if (upgradeBtn) {
+    const plans = getSubscriptionConfig().plans || [];
+    const monthly = plans.find(p => p.id === 'monthly');
+    const yearly = plans.find(p => p.id === 'yearly');
+    const lifetime = plans.find(p => p.id === 'lifetime');
+    if (monthly && yearly && lifetime) {
+      upgradeBtn.textContent = `Upgrade to Premium — ${monthly.priceDisplay} · ${yearly.priceDisplay} · ${lifetime.priceDisplay}`;
+    }
+  }
   if (upgradeBtn) bindOnce(upgradeBtn, 'click', () => openPremiumModal());
 
   const exportPdfBtn = document.getElementById('export-pdf-btn'), exportExcelBtn = document.getElementById('export-excel-btn');
@@ -1690,20 +1743,16 @@ function setupEditPage() {
   const themePalette = document.getElementById('theme-palette');
   const tagsInput = document.getElementById('tags-input');
   let isPremiumCached = false;
-
-  let wcDisplay = document.getElementById('word-count-display');
-  if (!wcDisplay && saveBtn) {
-    wcDisplay = document.createElement('div');
-    wcDisplay.id = 'word-count-display';
-    wcDisplay.style = 'font-size:13px;color:var(--muted);margin-top:8px;text-align:right';
-    saveBtn.parentNode.insertBefore(wcDisplay, saveBtn.nextSibling);
-  }
+  const wcDisplay = document.getElementById('word-count-display');
 
   (async function fetchPremiumState() {
     try {
       if (auth.currentUser) {
-        const doc = await db.collection('users').doc(auth.currentUser.uid).get().catch(()=>null);
+        const doc = await db.collection('users').doc(auth.currentUser.uid).get().catch(() => null);
         isPremiumCached = !!(doc && doc.exists && doc.data().isPremium);
+        if (doc && doc.exists && doc.data().editorTheme) {
+          applyThemeToEditor(doc.data().editorTheme, false);
+        }
       }
     } catch(e){ console.warn('fetchPremiumState failed', e); }
   })();
@@ -1723,49 +1772,107 @@ function setupEditPage() {
     { id: 'theme-12', name: 'Rose Quartz', previewBg: 'linear-gradient(135deg,#ee9ca7,#ffdde1)', previewFg: '#3b1520', isPremium: true }
   ];
 
-  if (themePalette && themePalette.children.length === 0) {
-    themePalette.style.display = 'none'; // START HIDDEN
-    themePalette.style.flexWrap = 'wrap';
-    themePalette.style.justifyContent = 'flex-start';
-    themePalette.style.padding = '12px';
-    themePalette.style.borderRadius = '12px';
-    themePalette.style.background = 'rgba(255,255,255,0.02)';
-    themePalette.style.border = '1px solid rgba(255,255,255,0.04)';
-    
-    THEME_PREVIEWS.forEach(t => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'btn small';
-      btn.style = `padding:8px 12px;display:flex;align-items:center;gap:8px;text-align:left;min-width:120px`;
-      btn.dataset.theme = t.id;
-      btn.dataset.premium = t.isPremium ? '1' : '0';
+  function getEditorThemeStorageKey() {
+    const uid = auth.currentUser && auth.currentUser.uid ? auth.currentUser.uid : 'guest';
+    return 'mj_editor_theme_' + uid;
+  }
 
-      const sw = document.createElement('div');
-      sw.style = `width:32px;height:32px;border-radius:8px;background:${t.previewBg};border:1px solid rgba(0,0,0,0.1)`;
-
-      const lbl = document.createElement('div');
-      lbl.style = 'flex:1;font-size:12px;font-weight:700';
-      lbl.innerHTML = t.name + (t.isPremium ? ' 🔒' : '');
-
-      btn.appendChild(sw);
-      btn.appendChild(lbl);
-
-      bindOnce(btn, 'click', (e) => {
-        e.preventDefault();
-        THEME_PREVIEWS.forEach(tt => editor.classList.remove(tt.id));
-        editor.classList.add(t.id);
-        editor.dataset.pendingTheme = t.id;
-        toast(`${t.name} preview`);
+  function applyThemeToEditor(themeId, savePending = true) {
+    THEME_PREVIEWS.forEach(tt => editor.classList.remove(tt.id));
+    if (themeId) {
+      editor.classList.add(themeId);
+      if (savePending) editor.dataset.pendingTheme = themeId;
+    } else {
+      delete editor.dataset.pendingTheme;
+    }
+    if (themePalette) {
+      themePalette.querySelectorAll('.theme-card').forEach(card => {
+        card.classList.toggle('active', card.dataset.theme === (themeId || ''));
       });
+    }
+  }
 
-      themePalette.appendChild(btn);
+  async function persistThemeSelection(themeId) {
+    try { localStorage.setItem(getEditorThemeStorageKey(), themeId); } catch (e) {}
+    if (!auth.currentUser) return;
+    try {
+      await db.collection('users').doc(auth.currentUser.uid).set({ editorTheme: themeId }, { merge: true });
+    } catch (e) {
+      queueOfflineAction({ type: 'settings', data: { editorTheme: themeId } });
+    }
+  }
+
+  async function canUseTheme(themeDef) {
+    if (!themeDef || !themeDef.isPremium) return true;
+    let isPremium = isPremiumCached || (userProfile && userProfile.isPremium);
+    if (!isPremium && auth.currentUser) {
+      try {
+        const doc = await db.collection('users').doc(auth.currentUser.uid).get().catch(() => null);
+        isPremium = !!(doc && doc.exists && doc.data().isPremium);
+        isPremiumCached = isPremium;
+      } catch (e) {}
+    }
+    if (!isPremium) {
+      openPremiumModal();
+      return false;
+    }
+    return true;
+  }
+
+  if (themePalette && themePalette.children.length === 0) {
+    const header = document.createElement('div');
+    header.className = 'theme-panel-header';
+    header.innerHTML = '<h4>Choose a writing theme</h4><button type="button" class="btn small theme-panel-close">Close</button>';
+    themePalette.appendChild(header);
+
+    const grid = document.createElement('div');
+    grid.className = 'theme-card-grid';
+    themePalette.appendChild(grid);
+
+    THEME_PREVIEWS.forEach(t => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'theme-card';
+      card.dataset.theme = t.id;
+      card.dataset.premium = t.isPremium ? '1' : '0';
+      card.innerHTML = `
+        <div class="theme-card-preview" style="background:${t.previewBg};color:${t.previewFg || '#fff'}">
+          <span class="theme-card-preview-title">MyJournal+</span>
+          <span class="theme-card-preview-line">Today I feel grateful...</span>
+        </div>
+        <div class="theme-card-meta">
+          <span class="theme-card-name">${t.name}</span>
+          <span class="theme-card-indicator">${t.isPremium ? 'Premium' : 'Free'}</span>
+        </div>
+      `;
+
+      bindOnce(card, 'click', async (e) => {
+        e.preventDefault();
+        if (!await canUseTheme(t)) return;
+        applyThemeToEditor(t.id);
+        await persistThemeSelection(t.id);
+        toast(`✓ ${t.name} applied`);
+      });
+      grid.appendChild(card);
     });
+
+    const closeBtn = themePalette.querySelector('.theme-panel-close');
+    if (closeBtn) {
+      bindOnce(closeBtn, 'click', () => {
+        themePalette.style.display = 'none';
+      });
+    }
   }
 
   if (themeToggle) bindOnce(themeToggle, 'click', () => {
     const isHidden = themePalette.style.display === 'none';
-    themePalette.style.display = isHidden ? 'flex' : 'none';
+    themePalette.style.display = isHidden ? 'block' : 'none';
   });
+
+  try {
+    const savedTheme = localStorage.getItem(getEditorThemeStorageKey());
+    if (savedTheme && THEME_PREVIEWS.find(t => t.id === savedTheme)) applyThemeToEditor(savedTheme);
+  } catch (e) {}
 
   let history = [''];
   let historyStep = 0;
@@ -1967,7 +2074,7 @@ function setupEditPage() {
       const d = doc.data();
       titleInput.value = d.title || '';
       editor.innerHTML = d.content || '';
-      if (d.theme) { editor.classList.add(d.theme); editor.dataset.pendingTheme = d.theme; }
+      if (d.theme) applyThemeToEditor(d.theme);
       updateWordCount();
     } catch (e) { console.error(e); }
   })();

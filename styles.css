@@ -1246,9 +1246,195 @@ body.has-fixed-ad {
 /* Premium modal minor style override to ensure visibility */
 #mj-premium-overlay .modal-card { max-width:680px; padding:20px; }
 
-/* Small card for theme palette */
-#theme-palette { display:flex; flex-wrap:wrap; gap:8px; }
-#theme-palette button { padding:8px 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.04); background:transparent; }
+/* Premium modal redesign */
+.mj-premium-dialog {
+  width: min(92vw, 760px);
+  max-height: 88vh;
+  overflow-y: auto;
+  border-radius: 16px;
+  padding: 20px;
+  background: linear-gradient(180deg, #0b1220, #071029);
+  border: 1px solid rgba(255,255,255,0.08);
+}
+.mj-premium-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.mj-premium-copy {
+  color: var(--text-muted);
+  margin: 10px 0 14px;
+}
+.mj-plan-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.mj-plan-card {
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 14px;
+  padding: 12px;
+  background: rgba(255,255,255,0.03);
+}
+.mj-plan-card.featured {
+  border-color: rgba(77,211,255,.8);
+  box-shadow: 0 8px 26px rgba(77,211,255,.14);
+}
+.mj-plan-card h4 { margin: 0 0 6px; font-size: 14px; }
+.mj-plan-price { font-size: 24px; font-weight: 800; color: #fff; }
+.mj-plan-card p { margin: 6px 0 0; color: var(--text-muted); font-size: 12px; }
+.mj-plan-badge {
+  display: inline-flex;
+  margin-bottom: 8px;
+  border: 1px solid rgba(77,211,255,.6);
+  background: rgba(77,211,255,.12);
+  border-radius: 999px;
+  padding: 3px 8px;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .4px;
+  color: #a7f1ff;
+}
+.mj-premium-benefits {
+  margin: 14px 0 0;
+  padding-left: 18px;
+  color: var(--text-muted);
+  display: grid;
+  gap: 6px;
+}
+.mj-premium-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+.mj-go-payment-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 190px;
+  text-decoration: none;
+}
+.mj-premium-footer {
+  margin-top: 12px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+/* Editor action alignment + word count */
+.editor-header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.editor-top-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.editor-theme-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.word-count-display {
+  margin-top: 10px;
+  text-align: right;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Theme selection panel redesign */
+#theme-palette.theme-selection-panel {
+  width: 100%;
+  display: none;
+  border-radius: 14px;
+  padding: 14px;
+  border: 1px solid rgba(255,255,255,.07);
+  background: rgba(4,11,26,.84);
+  box-shadow: 0 12px 34px rgba(0,0,0,.32);
+}
+.theme-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.theme-panel-header h4 {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-main);
+}
+.theme-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+.theme-card {
+  width: 100%;
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 12px;
+  background: rgba(255,255,255,.03);
+  padding: 0;
+  cursor: pointer;
+  color: inherit;
+  text-align: left;
+  overflow: hidden;
+  transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+}
+.theme-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(77,211,255,.5);
+}
+.theme-card.active {
+  border-color: rgba(77,211,255,.95);
+  box-shadow: 0 0 0 2px rgba(77,211,255,.22);
+}
+.theme-card-preview {
+  min-height: 90px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.theme-card-preview-title {
+  font-weight: 700;
+  font-size: 12px;
+}
+.theme-card-preview-line {
+  font-size: 11px;
+  opacity: .9;
+}
+.theme-card-meta {
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.theme-card-name {
+  font-size: 12px;
+  font-weight: 700;
+}
+.theme-card-indicator {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--accent-2);
+  border: 1px solid rgba(77,211,255,.35);
+  border-radius: 999px;
+  padding: 2px 6px;
+}
 
 /* Improve toolbar & controls (editor toolbar already extended) */
 .editor-toolbar select, .editor-toolbar input[type="color"] { height:40px; border-radius:8px; }
@@ -1259,9 +1445,6 @@ body.has-fixed-ad {
 
 /* Make modal overlay more prominent for premium gating */
 .modal { background:rgba(2,6,23,0.6); }
-
-/* subtle hover for theme buttons */
-#theme-palette button:hover { transform:translateY(-3px); box-shadow: 0 10px 30px rgba(0,0,0,0.24); }
 
 /* keep the rest of your styles unchanged — these are additions only */
 /* ===== Final responsive & polish (2026 update) ===== */
@@ -1277,10 +1460,20 @@ body.has-fixed-ad {
   .device-actions { width: 100%; justify-content: flex-end; }
   .editor-toolbar { flex-wrap: wrap; gap: 6px; }
   .tool-group { flex-wrap: wrap; }
+  .editor-header-actions { width: 100%; justify-content: flex-end; }
+  .mj-plan-grid { grid-template-columns: 1fr; }
+  .mj-premium-actions { flex-direction: column-reverse; align-items: stretch; }
+  .mj-go-payment-btn { width: 100%; min-width: 0; }
+  .theme-card-grid { grid-template-columns: 1fr; }
 }
 
 @media (min-width: 900px) {
   .app-main { max-width: 900px; margin: 0 auto; }
+}
+
+@media (max-width: 920px) {
+  .mj-plan-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .theme-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* Professional toolbar buttons */
