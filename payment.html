@@ -181,7 +181,7 @@
     <section class="premium-hero">
       <span class="premium-badge">✦ MyJournal+ Premium</span>
       <h1>Premium <span class="gradient-text">Payment</span></h1>
-      <p>Choose your plan and pay securely with PayChangu. You can also use PayPal or a card through the payment link provided below. Your account is upgraded after successful verification.</p>
+      <p>Choose your plan and pay securely with PayChangu or PayPal. Your account is upgraded after successful verification.</p>
     </section>
 
     <div class="confirm-card">
@@ -231,20 +231,18 @@
       <div class="section-label">3. Pay with PayPal or Card</div>
       <div class="paychangu-box" style="border-color:rgba(77,211,255,.25);background:rgba(77,211,255,.06);">
         <h3>PayPal · Debit/Credit Card</h3>
-        <p>
-          Prefer PayPal or card? Use the button below.
-        </p>
-        <a id="paypal-pay-btn" class="pay-btn" href="https://www.paypal.com/ncp/payment/HCFCZ72G56G4Y" target="_blank" rel="noopener noreferrer"
-           style="display:flex;align-items:center;justify-content:center;text-decoration:none;">
-          <span>💳</span>&nbsp; Pay with PayPal / Card
-        </a>
+        <p>Prefer PayPal or an international card? Secure checkout powered by PayPal.</p>
+        <button type="button" id="paypal-pay-btn" class="pay-btn" onclick="startPayPalPayment()">
+          <span>💳</span>
+          <span id="paypal-btn-label">Pay with PayPal / Card</span>
+        </button>
       </div>
 
       <div id="status-msg" class="status-msg"></div>
 
       <div class="security-note">
         <strong style="color:var(--success)">🔐 Secure</strong><br>
-        Payment is processed by PayChangu. MyJournal+ never sees your mobile money PIN or card details.
+        Payments are processed by PayChangu or PayPal. MyJournal+ never sees your mobile money PIN or card details.
       </div>
 
       <div class="help">
@@ -269,13 +267,13 @@
   // ============================================================
   const firebaseConfig = {
     apiKey: "AIzaSyAtzbIZvFLQM65QhOwph0PFpO9vOYcYUdE",
-  authDomain: "myjournal-plus.firebaseapp.com",
-  databaseURL: "https://myjournal-plus-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "myjournal-plus",
-  storageBucket: "myjournal-plus.firebasestorage.app",
-  messagingSenderId: "288260274583",
-  appId: "1:288260274583:web:9c40aafed9ab9fa30e6cd2",
-  measurementId: "G-MXJ84MJGTR"
+    authDomain: "myjournal-plus.firebaseapp.com",
+    databaseURL: "https://myjournal-plus-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "myjournal-plus",
+    storageBucket: "myjournal-plus.firebasestorage.app",
+    messagingSenderId: "288260274583",
+    appId: "1:288260274583:web:9c40aafed9ab9fa30e6cd2",
+    measurementId: "G-MXJ84MJGTR"
   };
   if (!firebase.apps.length) {
     firebase.initializeApp(firebaseConfig);
@@ -287,13 +285,10 @@
   <script>
 (function () {
   // ========== CONFIG ==========
-  // Your PHP host (no trailing slash)
+  // Your payment API host (no trailing slash)
+  // This is the Vercel project that hosts both PayChangu + PayPal endpoints
   const API_BASE = 'https://myjournalpluspaychangu.vercel.app';
   const LOGIN_PAGE = 'login';
-
-  // PayPal/Card payment link:
-  // Replace the empty string below with your PayPal payment link.
-  const PAYPAL_PAYMENT_LINK = 'https://www.paypal.com/ncp/payment/HCFCZ72G56G4Y';
 
   const SUBSCRIPTION = window.MJ_SUBSCRIPTION_CONFIG || { plans: [] };
 
@@ -345,30 +340,24 @@
     return document.getElementById('selected-plan').value || 'lifetime';
   }
 
-  function setupPayPalLink() {
-    const btn = document.getElementById('paypal-pay-btn');
-    if (!btn) return;
-    btn.addEventListener('click', function (event) {
-      if (!PAYPAL_PAYMENT_LINK) {
-        event.preventDefault();
-        showStatus('info', 'PayPal/card payment is not configured yet. Please contact support@myjournalplus.com or WhatsApp +265 89 614 4664 for assistance.');
-        return;
-      }
-      btn.href = PAYPAL_PAYMENT_LINK;
-    });
-  }
-
   function showStatus(type, text) {
     const el = document.getElementById('status-msg');
     el.className = 'status-msg ' + type;
     el.textContent = text;
   }
 
-  function setLoading(loading) {
-    const btn = document.getElementById('pay-btn');
-    const label = document.getElementById('pay-btn-label');
-    btn.disabled = loading;
-    label.textContent = loading ? 'Redirecting to PayChangu…' : 'Pay with PayChangu';
+  function setLoading(loading, provider) {
+    if (provider === 'paypal') {
+      const btn = document.getElementById('paypal-pay-btn');
+      const label = document.getElementById('paypal-btn-label');
+      if (btn) btn.disabled = loading;
+      if (label) label.textContent = loading ? 'Redirecting to PayPal…' : 'Pay with PayPal / Card';
+    } else {
+      const btn = document.getElementById('pay-btn');
+      const label = document.getElementById('pay-btn-label');
+      if (btn) btn.disabled = loading;
+      if (label) label.textContent = loading ? 'Redirecting to PayChangu…' : 'Pay with PayChangu';
+    }
   }
 
   async function waitForFirebaseAuth(timeoutMs = 12000) {
@@ -403,12 +392,12 @@
   // ========== Start PayChangu ==========
   window.startPayChanguPayment = async function () {
     const plan = selectedPlan();
-    setLoading(true);
+    setLoading(true, 'paychangu');
     showStatus('info', 'Checking your account…');
 
     const token = await getIdToken();
     if (!token) {
-      setLoading(false);
+      setLoading(false, 'paychangu');
       showStatus('error', 'Please sign in first to upgrade.');
       setTimeout(() => { window.location.href = 'login.html'; }, 1500);
       return;
@@ -427,7 +416,7 @@
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.checkoutUrl || !data.txRef) {
         console.error('Create payment error:', data);
-        setLoading(false);
+        setLoading(false, 'paychangu');
         showStatus('error', data.error || 'Could not start payment. Please try again.');
         return;
       }
@@ -437,18 +426,116 @@
       window.location.assign(data.checkoutUrl);
     } catch (e) {
       console.error(e);
-      setLoading(false);
+      setLoading(false, 'paychangu');
       showStatus('error', 'Network error. Please check your connection and try again.');
     }
   };
 
-  // ========== Handle return from PayChangu ==========
+  // ========== Start PayPal ==========
+  window.startPayPalPayment = async function () {
+    const plan = selectedPlan();
+    setLoading(true, 'paypal');
+    showStatus('info', 'Checking your account…');
+
+    const token = await getIdToken();
+    if (!token) {
+      setLoading(false, 'paypal');
+      showStatus('error', 'Please sign in first to upgrade.');
+      setTimeout(() => { window.location.href = 'login.html'; }, 1500);
+      return;
+    }
+
+    try {
+      const res = await fetch(API_BASE + '/api/payments/create-paypal', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + token
+        },
+        body: JSON.stringify({ plan })
+      });
+
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok || !data.checkoutUrl || !data.orderId) {
+        console.error('Create PayPal error:', data);
+        setLoading(false, 'paypal');
+        showStatus('error', data.error || 'Could not start PayPal payment. Please try again.');
+        return;
+      }
+
+      // Store for verification on return
+      sessionStorage.setItem('mj_pending_paypal_order', data.orderId);
+      sessionStorage.setItem('mj_pending_plan', plan);
+
+      window.location.assign(data.checkoutUrl);
+    } catch (e) {
+      console.error(e);
+      setLoading(false, 'paypal');
+      showStatus('error', 'Network error. Please check your connection and try again.');
+    }
+  };
+
+  // ========== Handle return from payment providers ==========
   async function verifyOnReturn() {
     const params = new URLSearchParams(window.location.search);
-    const tx = params.get('tx_ref') || params.get('tx') || sessionStorage.getItem('mj_pending_tx');
+    const provider = (params.get('provider') || '').toLowerCase();
     const status = (params.get('status') || '').toLowerCase();
 
+    // ---------- PayPal return ----------
+    if (provider === 'paypal') {
+      const orderId = params.get('token') || sessionStorage.getItem('mj_pending_paypal_order');
+      if (!orderId) return;
+
+      if (status === 'cancelled' || status === 'canceled') {
+        showStatus('error', 'PayPal payment was cancelled. You can try again.');
+        sessionStorage.removeItem('mj_pending_paypal_order');
+        return;
+      }
+
+      showStatus('info', 'Verifying your PayPal payment…');
+      setLoading(true, 'paypal');
+
+      const token = await getIdToken();
+      if (!token) {
+        setLoading(false, 'paypal');
+        showStatus('error', 'Please sign in with the same account you used before paying.');
+        return;
+      }
+
+      try {
+        const res = await fetch(API_BASE + '/api/payments/verify-paypal', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + token
+          },
+          body: JSON.stringify({ orderId })
+        });
+        const data = await res.json().catch(() => ({}));
+
+        if (res.ok && data.success) {
+          sessionStorage.removeItem('mj_pending_paypal_order');
+          sessionStorage.removeItem('mj_pending_plan');
+          showStatus('success', 'Premium activated! Redirecting…');
+          setTimeout(() => { window.location.replace('home.html'); }, 1800);
+          return;
+        }
+
+        setLoading(false, 'paypal');
+        showStatus('info', data.message || data.error || 'Payment received. Premium will activate shortly. If it does not, contact support with order: ' + orderId);
+      } catch (e) {
+        console.error(e);
+        setLoading(false, 'paypal');
+        showStatus('error', 'Could not verify PayPal payment yet. Contact support with order: ' + orderId);
+      }
+      return;
+    }
+
+    // ---------- PayChangu return (original logic) ----------
+    const tx = params.get('tx_ref') || params.get('tx') || sessionStorage.getItem('mj_pending_tx');
     if (!tx) return;
+
     if (status && !['success', 'successful', 'completed', 'paid'].includes(status)) {
       showStatus('error', 'Payment was cancelled or failed. You can try again.');
       sessionStorage.removeItem('mj_pending_tx');
@@ -456,11 +543,11 @@
     }
 
     showStatus('info', 'Verifying your payment…');
-    setLoading(true);
+    setLoading(true, 'paychangu');
 
     const token = await getIdToken();
     if (!token) {
-      setLoading(false);
+      setLoading(false, 'paychangu');
       showStatus('error', 'Please sign in with the same account you used before paying.');
       return;
     }
@@ -484,28 +571,32 @@
         return;
       }
 
-      // Webhook may still be processing — soft message
       console.log('Verify response:', data);
-      setLoading(false);
+      setLoading(false, 'paychangu');
       showStatus('info', data.message || 'Payment received. Premium will activate shortly. If it does not, contact support with your reference: ' + tx);
     } catch (e) {
       console.error(e);
-      setLoading(false);
+      setLoading(false, 'paychangu');
       showStatus('error', 'Could not verify yet. Keep this page open or contact support with reference: ' + tx);
     }
   }
 
   window.addEventListener('load', async () => {
-    setupPayPalLink();
     const auth = await waitForFirebaseAuth(15000);
     if (!auth) {
       showStatus('error', 'Firebase failed to load. Check your firebaseConfig on this page.');
       return;
     }
 
-    // Require sign-in before paying (unless returning from PayChangu with tx_ref)
+    // Require sign-in before paying (unless returning from a payment provider)
     const params = new URLSearchParams(window.location.search);
-    const returning = !!(params.get('tx_ref') || params.get('tx') || sessionStorage.getItem('mj_pending_tx'));
+    const returning = !!(
+      params.get('provider') === 'paypal' ||
+      params.get('tx_ref') ||
+      params.get('tx') ||
+      sessionStorage.getItem('mj_pending_tx') ||
+      sessionStorage.getItem('mj_pending_paypal_order')
+    );
 
     await new Promise(resolve => {
       let done = false;
