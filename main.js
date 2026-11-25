@@ -12,11 +12,19 @@ const firebaseConfig = {
   measurementId: "G-MXJ84MJGTR"
 };
 
-const BACKEND_PAYPAL_MANUAL_VERIFY_URL = "https://your-backend.example.com/api/verify-paypal-payment";
-const BACKEND_AI_INSIGHTS_URL = "https://your-backend.example.com/api/ai-insights";
+const BACKEND_PAYPAL_MANUAL_VERIFY_URL = "https://myjournalpluspaychangu.vercel.app/api/verify-paypal-payment";
+const BACKEND_AI_INSIGHTS_URL = "https://myjournalpluswebai.vercel.app/api/ai-insights";
 const VAPID_KEY = "BLH2E5pI_45jlSWs9nJMIE1IfwLcQwxuKGXL4n7ZAhLR9OI30EjWhcO66weIzZgrLlIpzkmq0c-pwyJ_JO4eMw8";
 
 if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+const appCheck = firebase.appCheck();
+
+appCheck.activate(
+    new firebase.appCheck.ReCaptchaEnterpriseProvider(
+        "6LdI-TEuAAAAAJnnAyKd63sxFB6JpKXvkXvR_Ffa"
+    ),
+    true
+);
 const auth = firebase.auth();
 const db = firebase.firestore();
 let messaging = null;
