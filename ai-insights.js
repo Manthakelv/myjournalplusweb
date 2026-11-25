@@ -8,7 +8,7 @@
 //    a) Set window.BACKEND_AI_INSIGHTS_URL = 'https://....' before this script loads, OR
 //    b) Change the DEFAULT_BACKEND_URL constant below.
 
-const DEFAULT_BACKEND_URL = 'https://myjournalpluswebai.vercel.app/ai-insights';
+const DEFAULT_BACKEND_URL = 'https://myjournalpluswebai.vercel.app/api/ai-insights';
 
 let BACKEND_AI_INSIGHTS_URL =
   (typeof window !== 'undefined' && window.BACKEND_AI_INSIGHTS_URL) ||
