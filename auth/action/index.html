@@ -14,17 +14,19 @@
       color: #f3f5fa; background: #090d16; font-synthesis: none;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 28px 16px; background: radial-gradient(ellipse at 50% 0%, #17233c 0%, #0b101b 48%, #080b12 100%); }
-    .shell { width: min(100%, 520px); }
+    body { margin: 0; min-height: 100vh; min-height: 100svh; display: grid; place-items: center; padding: max(18px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); background: radial-gradient(ellipse at 50% 0%, #17233c 0%, #0b101b 48%, #080b12 100%); }
+    a, button, input { -webkit-tap-highlight-color: transparent; }
+    button, .link-button { touch-action: manipulation; }
+    .shell { width: min(100%, 520px); margin: auto; }
     .brand { text-align: center; margin-bottom: 22px; }
     .brand-mark { width: 76px; height: 76px; margin: 0 auto 13px; border-radius: 50%; display: block; object-fit: cover; background: #fff; border: 2px solid #ffffff24; box-shadow: 0 8px 28px #0008; }
     .brand-name { font-size: 23px; font-weight: 800; letter-spacing: -.6px; color: #fff; }
     .brand-sub { color: #9ba8bd; font-size: 13px; margin-top: 5px; }
-    .panel { background: #111927; border: 1px solid #263247; border-radius: 20px; padding: 34px; box-shadow: 0 22px 65px #0006; }
+    .panel { width: 100%; min-width: 0; background: #111927; border: 1px solid #263247; border-radius: 20px; padding: clamp(20px, 5vw, 34px); box-shadow: 0 22px 65px #0006; overflow-wrap: anywhere; }
     h1 { margin: 0 0 10px; font-size: 25px; letter-spacing: -.55px; color: #f7f8fc; }
     .intro { margin: 0 0 25px; color: #a8b3c5; line-height: 1.65; font-size: 14px; }
     label { display: block; margin: 18px 0 8px; font-size: 13px; font-weight: 700; color: #dce3ef; }
-    input { width: 100%; padding: 13px 14px; border: 1px solid #344258; border-radius: 11px; background: #0b1220; color: #f5f7fb; font: inherit; font-size: 15px; outline: none; transition: border .15s, box-shadow .15s; }
+    input { display: block; width: 100%; min-width: 0; padding: 13px 14px; border: 1px solid #344258; border-radius: 11px; background: #0b1220; color: #f5f7fb; font: inherit; font-size: 15px; outline: none; transition: border .15s, box-shadow .15s; }
     input:focus { border-color: #6699ff; box-shadow: 0 0 0 3px #3978e82b; }
     button, .link-button { border: 0; border-radius: 11px; padding: 13px 18px; width: 100%; margin-top: 20px; background: #3978e8; color: white; font: inherit; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; min-height: 47px; }
     button:hover, .link-button:hover { background: #2d68d2; }
@@ -38,7 +40,29 @@
     .footer { text-align: center; margin-top: 18px; color: #7f8ba0; font-size: 12px; }
     .footer a { color: #9bbcff; }
     .hidden { display: none !important; }
-    @media (max-width: 480px) { .panel { padding: 26px 21px; } h1 { font-size: 22px; } }
+    @media (max-width: 600px) {
+      body { place-items: start center; padding-top: max(22px, env(safe-area-inset-top)); }
+      .shell { width: 100%; max-width: 520px; }
+      .brand { margin-bottom: 18px; }
+      .brand-mark { width: 68px; height: 68px; }
+      .panel { border-radius: 17px; }
+      h1 { font-size: clamp(20px, 5.5vw, 24px); }
+      .intro { font-size: 14px; }
+      input, button, .link-button { font-size: 16px; }
+    }
+    @media (max-width: 360px) {
+      body { padding-left: 11px; padding-right: 11px; }
+      .panel { padding: 19px 16px; }
+      .brand-name { font-size: 21px; }
+      .brand-mark { width: 62px; height: 62px; }
+    }
+    @media (max-height: 560px) and (orientation: landscape) {
+      body { place-items: start center; }
+      .brand { margin-bottom: 12px; }
+      .brand-mark { width: 52px; height: 52px; margin-bottom: 8px; }
+      .panel { padding-top: 20px; padding-bottom: 20px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; } }
   </style>
 </head>
 <body>
@@ -100,22 +124,12 @@
     const actionCode = params.get("oobCode");
     const continueUrl = params.get("continueUrl");
 
-    const allowedContinueHosts = new Set(["myjournalplus.com", "www.myjournalplus.com"]);
-    let safeContinueUrl = "https://myjournalplus.com/";
-
-    try {
-      if (continueUrl) {
-        const parsed = new URL(continueUrl);
-        if (parsed.protocol === "https:" && allowedContinueHosts.has(parsed.hostname)) {
-          safeContinueUrl = parsed.href;
-        }
-      }
-    } catch (_) {
-      // Ignore malformed or untrusted continuation URLs.
-    }
+    // Always return completed account actions to the existing root-level login page.
+    // Do not trust arbitrary continueUrl values from incoming email links.
+    const LOGIN_URL = "https://myjournalplus.com/login";
 
     $("year").textContent = new Date().getFullYear();
-    $("continue-link").href = safeContinueUrl;
+    $("continue-link").href = LOGIN_URL;
 
     function showMessage(text, type = "info") {
       const box = $("message");
@@ -128,8 +142,16 @@
       $("intro").textContent = description;
     }
 
+    let redirectTimer = null;
     function showContinue() {
       $("complete-actions").classList.remove("hidden");
+      // The action code has been consumed successfully; remove it from the address bar.
+      try { window.history.replaceState({}, document.title, window.location.pathname); } catch (_) {}
+      if (redirectTimer) window.clearTimeout(redirectTimer);
+      redirectTimer = window.setTimeout(() => {
+        window.location.replace(LOGIN_URL);
+      }, 4000);
+      $("continue-link").textContent = "Continue to MyJournal+ sign in";
     }
 
     function friendlyError(error) {
@@ -180,7 +202,7 @@
 
           case "verifyEmail":
             await auth.applyActionCode(actionCode);
-            setPage("Email address verified", "Your email address has been successfully verified.");
+            setPage("Email address verified", "Your email address has been successfully verified. You will be redirected to sign in shortly.");
             showMessage("Your MyJournal+ account email is now verified. You can continue to the application.", "success");
             showContinue();
             break;
@@ -194,7 +216,7 @@
 
           case "verifyAndChangeEmail":
             await auth.applyActionCode(actionCode);
-            setPage("Email address updated", "Your new email address has been verified and applied to your account.");
+            setPage("Email address updated", "Your new email address has been verified and applied to your account. You will be redirected to sign in shortly.");
             showMessage("Your MyJournal+ account email address has been updated successfully.", "success");
             showContinue();
             break;
@@ -232,7 +254,7 @@
         await firebase.auth().confirmPasswordReset(actionCode, password);
         $("reset-form").classList.add("hidden");
         setPage("Password updated successfully", "Your MyJournal+ password has been changed.");
-        showMessage("Your password has been reset. You can now sign in using your new password.", "success");
+        showMessage("Your password has been reset successfully. You will be redirected to the MyJournal+ sign-in page shortly.", "success");
         showContinue();
       } catch (error) {
         console.error("MyJournal+ password reset failed:", error);
