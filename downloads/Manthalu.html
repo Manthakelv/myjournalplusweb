@@ -945,7 +945,8 @@ function bind(){
   async function uid360(){return $("#up")?.value||selUid}
 
   $("#aReset")?.addEventListener("click",async()=>{
-    const u=users.find(x=>x.id===await uid360());if(!u?.email)return toast("No email");
+    const id=await uid360();
+    const u=users.find(x=>x.id===id);if(!u?.email)return toast("No email");
     try{await auth.sendPasswordResetEmail(u.email);await logAdmin("password_reset_email",{target:u.id});toast("Reset email sent")}catch(e){toast(e.message)}
   });
   $("#aForcePw")?.addEventListener("click",async()=>{

@@ -1,6 +1,15 @@
 (function () {
   const plans = [
     {
+      id: 'promo_monthly',
+      label: 'Introductory Month',
+      shortLabel: 'Intro',
+      price: 0.99,
+      priceDisplay: '$0.99 first month',
+      note: 'Once per account · then standard pricing',
+      promo: true
+    },
+    {
       id: 'monthly',
       label: 'Monthly Premium',
       shortLabel: 'Monthly',

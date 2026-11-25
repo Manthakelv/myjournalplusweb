@@ -62,11 +62,19 @@ async function logAdmin(action, details = {}) {
 // ---------- Auth ----------
 async function verifyAdmin(user) {
   if (!user) return false;
+  // Prefer explicit allowlist at config/admins (Phase 1 rules source of truth)
+  try {
+    const allow = await db.collection('config').doc('admins').get();
+    if (allow.exists) {
+      const uids = allow.data().uids || [];
+      if (Array.isArray(uids) && uids.includes(user.uid)) return true;
+    }
+  } catch (e) { console.warn('admin allowlist read', e); }
   const snap = await db.collection('users').doc(user.uid).get();
   if (!snap.exists) return false;
   const roles = snap.data().roles || [];
   const isAdmin = Array.isArray(roles) ? roles.includes('admin') : !!snap.data().isAdmin;
-  return isAdmin;
+  return !!isAdmin;
 }
 
 $('#btnAdminLogin').addEventListener('click', async () => {
@@ -185,7 +193,7 @@ async function loadOverview() {
     }).join('');
   } catch (e) {
     console.error(e);
-    toast('Failed to load overview');
+    toast('Failed to load overview: ' + (e && e.message ? e.message : 'check Firestore rules + config/admins'));
   }
 }
 
@@ -193,9 +201,16 @@ async function loadOverview() {
 async function loadUsers({ reset = false } = {}) {
   try {
     if (reset) { lastVisible = null; usersCache = []; selectedUids.clear(); }
-    let q = db.collection('users').orderBy('createdAt', 'desc').limit(pageSize);
-    if (lastVisible) q = q.startAfter(lastVisible);
-    const snap = await q.get();
+    let snap;
+    try {
+      let q = db.collection('users').orderBy('createdAt', 'desc').limit(pageSize);
+      if (lastVisible) q = q.startAfter(lastVisible);
+      snap = await q.get();
+    } catch (orderErr) {
+      // Fallback when createdAt index missing or field absent on some docs
+      console.warn('users orderBy failed, falling back', orderErr);
+      snap = await db.collection('users').limit(pageSize).get();
+    }
     if (reset) usersCache = [];
     snap.forEach(doc => usersCache.push({ id: doc.id, data: doc.data() }));
     lastVisible = snap.docs.length ? snap.docs[snap.docs.length - 1] : lastVisible;
@@ -205,7 +220,7 @@ async function loadUsers({ reset = false } = {}) {
     renderUsers();
   } catch (e) {
     console.error(e);
-    toast('Failed to load users');
+    toast('Failed to load users: ' + (e && e.message ? e.message : 'permission or index'));
   }
 }
 
@@ -355,14 +370,31 @@ $('#btnTogglePremium').addEventListener('click', async () => {
   if (!selectedUser) return;
   const newVal = !selectedUser.data.isPremium;
   if (!confirm(`${newVal ? 'Grant' : 'Revoke'} premium?`)) return;
-  await db.collection('users').doc(selectedUser.id).update({
+  const patch = {
     isPremium: newVal,
+    premium: newVal,
     premiumSource: 'admin',
+    paymentProvider: 'manual',
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
     premiumUpdatedAt: firebase.firestore.FieldValue.serverTimestamp()
-  });
+  };
+  if (newVal) {
+    // Default one-month when no explicit expiry (Phase 2 admin tools)
+    const exp = new Date();
+    exp.setMonth(exp.getMonth() + 1);
+    patch.subscriptionStatus = 'active';
+    patch.subscriptionPlan = 'manual';
+    patch.premiumSince = firebase.firestore.FieldValue.serverTimestamp();
+    patch.premiumExpiryDate = firebase.firestore.Timestamp.fromDate(exp);
+  } else {
+    patch.subscriptionStatus = 'revoked';
+    patch.premiumExpiryDate = firebase.firestore.FieldValue.delete();
+  }
+  await db.collection('users').doc(selectedUser.id).update(patch);
   selectedUser.data.isPremium = newVal;
-  await logAdmin('toggle_premium', { target: selectedUser.id, newVal });
-  toast(newVal ? 'Premium granted' : 'Premium revoked');
+  Object.assign(selectedUser.data, patch);
+  await logAdmin('toggle_premium', { target: selectedUser.id, newVal, plan: newVal ? 'manual' : null });
+  toast(newVal ? 'Premium granted (1 month)' : 'Premium revoked');
   renderUsers();
   selectUser(selectedUser.id);
 });
@@ -512,10 +544,21 @@ $('#bulkSuspendBtn').addEventListener('click', async () => {
 $('#bulkPremiumBtn').addEventListener('click', async () => {
   if (!selectedUids.size || !confirm(`Grant Premium to ${selectedUids.size} users?`)) return;
   const batch = db.batch();
+  const exp = new Date();
+  exp.setMonth(exp.getMonth() + 1);
+  const expTs = firebase.firestore.Timestamp.fromDate(exp);
   selectedUids.forEach(uid => {
     batch.update(db.collection('users').doc(uid), {
-      isPremium: true, premiumSource: 'admin_bulk',
-      premiumUpdatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      isPremium: true,
+      premium: true,
+      premiumSource: 'admin_bulk',
+      paymentProvider: 'manual',
+      subscriptionStatus: 'active',
+      subscriptionPlan: 'manual',
+      premiumSince: firebase.firestore.FieldValue.serverTimestamp(),
+      premiumExpiryDate: expTs,
+      premiumUpdatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     });
   });
   await batch.commit();
