@@ -545,8 +545,8 @@ async function signInWithGooglePopup() {
             referralCount: currentCount + 1
           });
           if (currentCount + 1 >= 3) {
-            await db.collection('users').doc(referrerId).update({ isPremium: true });
-            toast('✓ Your referral unlocked premium!');
+            // Premium must be granted by admin/backend only — never from the browser
+            toast('✓ Referral recorded. Premium rewards are applied by the system after review.');
           }
         }
         localStorage.removeItem('ref_code');
@@ -1286,7 +1286,11 @@ document.addEventListener('DOMContentLoaded', () => {
       const email = (document.getElementById('reset-email') || {}).value.trim();
       if (!email) return showError('Enter your email address');
       try {
-        await auth.sendPasswordResetEmail(email);
+        const continueUrl = (window.location.origin || 'https://myjournalplus.com') + '/reset-password.html';
+        await auth.sendPasswordResetEmail(email, {
+          url: continueUrl,
+          handleCodeInApp: false
+        });
         toast('✓ Reset link sent to ' + email + ' (Check Spam folder)');
         if (resetModal) resetModal.classList.add('hidden');
         if (document.getElementById('reset-email')) document.getElementById('reset-email').value = '';
@@ -1362,8 +1366,7 @@ document.addEventListener('DOMContentLoaded', () => {
               referralCount: currentCount + 1
             });
             if (currentCount + 1 >= 3) {
-              await db.collection('users').doc(referrerId).update({ isPremium: true });
-              toast('✓ 3 friends joined! Premium unlocked for the referrer');
+              toast('✓ Referral recorded. Premium rewards are applied by the system after review.');
             }
           }
           localStorage.removeItem('ref_code');
@@ -1888,44 +1891,36 @@ function setupEditPage() {
     updateWordCount();
   });
 
-  const undoBtn = document.createElement('button');
-  undoBtn.type = 'button';
-  undoBtn.className = 'btn small';
-  undoBtn.innerHTML = '↶';
-  undoBtn.title = 'Undo (Ctrl+Z)';
-  undoBtn.addEventListener('click', () => {
+  // Wire the single Undo/Redo buttons from edit.html (do not create duplicates)
+  function doUndo() {
     if (historyStep > 0) {
       historyStep--;
       editor.innerHTML = history[historyStep];
       editor.focus();
       updateWordCount();
     }
-  });
-
-  const redoBtn = document.createElement('button');
-  redoBtn.type = 'button';
-  redoBtn.className = 'btn small';
-  redoBtn.innerHTML = '↷';
-  redoBtn.title = 'Redo (Ctrl+Y)';
-  redoBtn.addEventListener('click', () => {
+  }
+  function doRedo() {
     if (historyStep < history.length - 1) {
       historyStep++;
       editor.innerHTML = history[historyStep];
       editor.focus();
       updateWordCount();
     }
-  });
-
-  const toolGroup = document.querySelector('.editor-toolbar .tool-group:first-child');
-  if (toolGroup) {
-    toolGroup.insertBefore(undoBtn, toolGroup.firstChild);
-    toolGroup.insertBefore(redoBtn, toolGroup.firstChild.nextSibling);
   }
-
+  const undoBtn = document.querySelector('.editor-toolbar button[data-cmd="undo"]');
+  const redoBtn = document.querySelector('.editor-toolbar button[data-cmd="redo"]');
+  if (undoBtn) {
+    // Remove generic data-cmd handler path by stopping other listeners via our own
+    undoBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); doUndo(); });
+  }
+  if (redoBtn) {
+    redoBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); doRedo(); });
+  }
   document.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey) {
-      if (e.key === 'z') { e.preventDefault(); undoBtn.click(); }
-      if (e.key === 'y' || (e.shiftKey && e.key === 'z')) { e.preventDefault(); redoBtn.click(); }
+      if (e.key === 'z' && !e.shiftKey) { e.preventDefault(); doUndo(); }
+      if (e.key === 'y' || (e.shiftKey && e.key === 'z')) { e.preventDefault(); doRedo(); }
     }
   });
 
@@ -1964,6 +1959,8 @@ function setupEditPage() {
 
   toolbarButtons.forEach(btn => {
     const cmd = btn.dataset.cmd;
+    // Undo/Redo use local history — skip generic execCommand binding
+    if (cmd === 'undo' || cmd === 'redo') return;
     bindOnce(btn, 'click', () => ensurePremiumThenRun(() => execFormattingCommand(cmd)));
   });
 
@@ -1972,6 +1969,29 @@ function setupEditPage() {
   document.querySelectorAll('[data-cmd="indent"], [data-cmd="outdent"]').forEach(b => bindOnce(b, 'click', () => ensurePremiumThenRun(() => execFormattingCommand(b.dataset.cmd))));
   document.querySelectorAll('[data-cmd^="justify"]').forEach(b => bindOnce(b, 'click', () => ensurePremiumThenRun(() => execFormattingCommand(b.dataset.cmd))));
   if (colorPicker) bindOnce(colorPicker, 'input', (e) => ensurePremiumThenRun(() => applyForeColor(e.target.value)));
+
+  // Highlight colour and font size (premium)
+  const highlightPicker = document.getElementById('highlight-picker');
+  if (highlightPicker) {
+    bindOnce(highlightPicker, 'input', (e) => ensurePremiumThenRun(() => {
+      try {
+        document.execCommand('hiliteColor', false, e.target.value);
+        document.execCommand('backColor', false, e.target.value);
+        if (editor) editor.focus();
+      } catch (err) { console.warn('highlight failed', err); }
+    }));
+  }
+  const fontSizeSelect = document.getElementById('font-size');
+  if (fontSizeSelect) {
+    bindOnce(fontSizeSelect, 'change', (e) => {
+      const val = e.target.value;
+      if (!val) return;
+      ensurePremiumThenRun(() => {
+        execFormattingCommand('fontSize', val);
+        e.target.value = '';
+      });
+    });
+  }
 
   if (saveBtn) bindOnce(saveBtn, 'click', async () => {
     const content = editor.innerHTML.trim();
@@ -2556,3 +2576,190 @@ window.mj.toast = toast;
 window.mj.userProfile = () => userProfile;
 window.mj.hashPin = hashPin;
 window.mj.generateReferralCode = generateReferralCode;
+
+// ===========================
+// PHASE 4 — First-time onboarding (home)
+// Shown only when the user has zero journal entries (or force-started from Settings)
+// ===========================
+(function setupOnboarding() {
+  if (!/home(\.html)?$/.test(location.pathname) && location.pathname !== '/' && !location.pathname.endsWith('/home')) {
+    // Still expose restart helper globally for Settings
+  }
+
+  const STORAGE_KEY = 'mj_onboarding_done';
+  const steps = [
+    'Locate the large + button at the bottom right. Tap it to create a new journal entry.',
+    'You will open the editor. Give your entry a clear, meaningful title.',
+    'Write freely in the main area. Premium unlocks colours, lists, and advanced formatting.',
+    'Press Save when you are done. Your entry is stored privately under your account.',
+    'Back on Home, your entry appears in the list.',
+    'Tap the entry title to open the full preview and re-read what you wrote.',
+    'That is the core flow. You can restart this tour anytime from Settings.'
+  ];
+
+  let stepIndex = -1;
+  let forceShow = false;
+
+  function overlay() { return document.getElementById('onboarding-overlay'); }
+
+  function markDone() {
+    try {
+      const uid = (typeof auth !== 'undefined' && auth.currentUser && auth.currentUser.uid) || 'guest';
+      localStorage.setItem(STORAGE_KEY + '_' + uid, '1');
+    } catch (e) {}
+    const ov = overlay();
+    if (ov) ov.classList.add('hidden');
+    stepIndex = -1;
+    forceShow = false;
+  }
+
+  function wasCompleted() {
+    try {
+      const uid = (typeof auth !== 'undefined' && auth.currentUser && auth.currentUser.uid) || 'guest';
+      return localStorage.getItem(STORAGE_KEY + '_' + uid) === '1';
+    } catch (e) { return false; }
+  }
+
+  async function hasAnyEntries(uid) {
+    if (!uid || typeof db === 'undefined') return false;
+    try {
+      const snap = await db.collection('users').doc(uid).collection('entries').limit(1).get();
+      return !snap.empty;
+    } catch (e) {
+      console.warn('entry check failed', e);
+      return true; // fail closed: do not force tour if we cannot check
+    }
+  }
+
+  function renderDots() {
+    const dots = document.getElementById('onboard-dots');
+    if (!dots) return;
+    const total = steps.length;
+    const active = stepIndex < 0 ? 0 : Math.min(stepIndex, total - 1);
+    dots.innerHTML = '';
+    for (let i = 0; i < total; i++) {
+      const s = document.createElement('span');
+      if (i === active && stepIndex >= 0) s.className = 'active';
+      dots.appendChild(s);
+    }
+  }
+
+  function render() {
+    const ov = overlay();
+    if (!ov) return;
+    const titleEl = document.getElementById('onboard-title');
+    const textEl = document.getElementById('onboard-step-text');
+    const nextBtn = document.getElementById('onboard-next');
+    const backBtn = document.getElementById('onboard-back');
+    const skipBtn = document.getElementById('onboard-skip');
+    if (!titleEl || !textEl || !nextBtn) return;
+
+    renderDots();
+
+    if (stepIndex < 0) {
+      titleEl.textContent = 'Welcome to MyJournal+';
+      textEl.textContent = 'You have not written any entries yet. Take a short guided tour to create and open your first journal entry?';
+      nextBtn.textContent = 'Start tour';
+      if (backBtn) backBtn.style.display = 'none';
+      if (skipBtn) skipBtn.style.display = '';
+    } else if (stepIndex >= steps.length) {
+      titleEl.textContent = 'You are ready';
+      textEl.textContent = 'Start writing whenever you like. Restart this tour from Settings if you need a refresher.';
+      nextBtn.textContent = 'Finish';
+      if (backBtn) backBtn.style.display = '';
+      if (skipBtn) skipBtn.style.display = 'none';
+    } else {
+      titleEl.textContent = 'Step ' + (stepIndex + 1) + ' of ' + steps.length;
+      textEl.textContent = steps[stepIndex];
+      nextBtn.textContent = stepIndex === steps.length - 1 ? 'Almost done' : 'Next';
+      if (backBtn) backBtn.style.display = '';
+      if (skipBtn) skipBtn.style.display = '';
+    }
+  }
+
+  function show() {
+    const ov = overlay();
+    if (!ov) return;
+    ov.classList.remove('hidden');
+    stepIndex = -1;
+    render();
+  }
+
+  function bindButtonsOnce() {
+    const nextBtn = document.getElementById('onboard-next');
+    const backBtn = document.getElementById('onboard-back');
+    const skipBtn = document.getElementById('onboard-skip');
+    if (skipBtn && !skipBtn._mjBound) {
+      skipBtn._mjBound = true;
+      skipBtn.addEventListener('click', markDone);
+    }
+    if (backBtn && !backBtn._mjBound) {
+      backBtn._mjBound = true;
+      backBtn.addEventListener('click', function () {
+        if (stepIndex <= 0) stepIndex = -1;
+        else stepIndex -= 1;
+        render();
+      });
+    }
+    if (nextBtn && !nextBtn._mjBound) {
+      nextBtn._mjBound = true;
+      nextBtn.addEventListener('click', function () {
+        if (stepIndex >= steps.length) {
+          markDone();
+          return;
+        }
+        stepIndex += 1;
+        render();
+      });
+    }
+  }
+
+  async function maybeAutoShow(user) {
+    if (!overlay()) return;
+    if (!user) return;
+    if (wasCompleted() && !forceShow) return;
+    const hasEntries = await hasAnyEntries(user.uid);
+    if (hasEntries && !forceShow) return;
+    bindButtonsOnce();
+    setTimeout(show, 700);
+  }
+
+  if (typeof auth !== 'undefined') {
+    auth.onAuthStateChanged(function (user) {
+      if (/home(\.html)?$/.test(location.pathname) || location.pathname.endsWith('/home')) {
+        maybeAutoShow(user);
+      }
+    });
+  }
+
+  window.mj = window.mj || {};
+  window.mj.restartOnboarding = function () {
+    forceShow = true;
+    try {
+      const uid = (typeof auth !== 'undefined' && auth.currentUser && auth.currentUser.uid) || 'guest';
+      localStorage.removeItem(STORAGE_KEY + '_' + uid);
+    } catch (e) {}
+    // If not on home, go there with a flag
+    if (!/home(\.html)?$/.test(location.pathname) && !location.pathname.endsWith('/home')) {
+      try { sessionStorage.setItem('mj_force_onboarding', '1'); } catch (e) {}
+      location.href = 'home.html';
+      return;
+    }
+    bindButtonsOnce();
+    show();
+  };
+
+  // Honour force flag from Settings navigation
+  try {
+    if (sessionStorage.getItem('mj_force_onboarding') === '1') {
+      sessionStorage.removeItem('mj_force_onboarding');
+      forceShow = true;
+      if (typeof auth !== 'undefined' && auth.currentUser) {
+        bindButtonsOnce();
+        setTimeout(show, 400);
+      }
+    }
+  } catch (e) {}
+})();
+
+

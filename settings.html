@@ -116,6 +116,34 @@ if(document.body)apply();else document.addEventListener('DOMContentLoaded',apply
 
 <meta name="robots" content="noindex,follow">
 <link rel="canonical" href="https://myjournalplus.com/settings">
+
+<style id="phase4-settings-desktop">
+/* phase4-settings-desktop */
+@media (min-width: 900px) {
+  body.page-settings {
+    padding: 24px 32px 80px !important;
+  }
+  body.page-settings .app-main,
+  body.page-settings main,
+  body.page-settings .view {
+    max-width: 720px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+  .settings-form.glass, .glass {
+    padding: 22px 24px !important;
+  }
+  .settings-form input, .settings-form select {
+    min-height: 44px !important;
+    padding: 10px 12px !important;
+  }
+  .settings-form .btn, #save-settings {
+    min-height: 46px !important;
+    padding: 10px 18px !important;
+  }
+}
+</style>
+
 </head>
 <body class="page-settings">
   <header class="app-header glass">
@@ -211,12 +239,7 @@ if(document.body)apply();else document.addEventListener('DOMContentLoaded',apply
         <div style="display:flex;gap:8px">
           <button id="upgrade-btn" class="btn primary">Upgrade to Premium — $2.49/month · $20/year · $49.99 lifetime</button>
           <a href="confirm" class="btn">Manage / Restore</a>
- <div id="ad-smartlink">
-    <a href="https://www.effectivecpmnetwork.com/nthhce0sja?key=e7fa539d92f46575058662a9a5d5d6d3" 
-       style="display: inline-block; padding: 15px 30px; background-color: #FF6B6B; color: white; text-decoration: none; border-radius: 5px; font-weight: bold; cursor: pointer;">
-      View Special Offer
-    </a>
-  </div>
+
         </div>
       </div>
 
@@ -286,7 +309,17 @@ if(document.body)apply();else document.addEventListener('DOMContentLoaded',apply
       </div>
 
       <!-- Admin feature slot (auto-updated from dashboard) -->
+      
+      <div class="glass" id="help-tour-section" style="margin-top:16px;padding:18px 16px;">
+        <h3 style="margin:0 0 8px;font-size:1.05rem;">Help &amp; guided tour</h3>
+        <p style="margin:0 0 12px;opacity:0.85;font-size:0.92rem;line-height:1.45;">
+          New to MyJournal+? Replay the short tour that shows how to create, save and open a journal entry.
+        </p>
+        <button type="button" id="btn-restart-tour" class="btn primary">Start guided tour</button>
+      </div>
+
       <div id="admin-settings-slot"></div>
+
 
       <!-- Referral Section -->
       <div class="glass" id="referral-glass" style="margin-top:16px;">
@@ -361,7 +394,7 @@ if(document.body)apply();else document.addEventListener('DOMContentLoaded',apply
 
  <footer style="width:95%;display:inline;justify-content:space-between;text-align:center;align-items:center;margin-top:10px">
       <div><a href="about" class="tiny-link">About</a> · <a href="terms" class="tiny-link">Terms</a> · <a href="privacy" class="tiny-link">Privacy</a> </br> <a href="/updates">Download Android App </a> </div> 
-      <div class="app-footer">Celma - 2026</div>
+      <div class="app-footer">Celma · <span class="auto-year">2026</span></div>
     </footer>
 
   <!-- Firebase compat libs -->
@@ -378,5 +411,22 @@ if(document.body)apply();else document.addEventListener('DOMContentLoaded',apply
 height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <!-- End Google Tag Manager (noscript) -->
 <script src="pwa-install.js"></script>
+  <script src="js/auto-year.js" defer></script>
+
+<script>
+(function () {
+  var btn = document.getElementById('btn-restart-tour');
+  if (!btn) return;
+  btn.addEventListener('click', function () {
+    if (window.mj && typeof window.mj.restartOnboarding === 'function') {
+      window.mj.restartOnboarding();
+    } else {
+      try { sessionStorage.setItem('mj_force_onboarding', '1'); } catch (e) {}
+      location.href = 'home.html';
+    }
+  });
+})();
+</script>
+
 </body>
 </html>

@@ -1376,7 +1376,7 @@
 
     <div class="ai-brand">
 
-        <a href="home.html" class="brand">
+        <a href="home" class="brand">
         <img src="logo.png" alt="MyJournal+ logo" onerror="this.style.display='none'">
         <div class="brand-text">
           <strong>MyJournal+</strong>
@@ -2317,8 +2317,7 @@
       </div>
 
       <div style="margin-top:7px">
-        Celma Tech Foundation · 2026
-      </div>
+        Celma Tech Foundation · <span class="auto-year">2026</span></div>
 
     </footer>
 
@@ -2340,11 +2339,13 @@
 
   <!-- AI requests go through the secure PHP backend; never place Gemini keys in this page. -->
 
+  <script src="js/entitlement.js"></script>
   <script src="ai-insights.js"></script>
 
   <!-- PWA -->
 
   <script src="pwa-install.js"></script>
 
+  <script src="js/auto-year.js" defer></script>
 </body>
 </html>

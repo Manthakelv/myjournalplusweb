@@ -166,7 +166,7 @@
 <body>
   <header class="premium-header">
     <div class="header-inner">
-      <a href="home.html" class="brand">
+      <a href="home" class="brand">
         <img src="logo.png" alt="MyJournal+ logo" onerror="this.style.display='none'">
         <div class="brand-text">
           <strong>MyJournal+</strong>
@@ -181,12 +181,18 @@
     <section class="premium-hero">
       <span class="premium-badge">✦ MyJournal+ Premium</span>
       <h1>Premium <span class="gradient-text">Payment</span></h1>
-      <p>Choose your plan and pay securely with PayChangu or PayPal. Your account is upgraded after successful verification.</p>
+      <p>Choose your plan and pay securely with PayChangu or PayPal. Eligible accounts may see a $0.99 first-month offer (once per account). Premium activates only after server-side verification.</p>
     </section>
 
     <div class="confirm-card">
       <div class="section-label">1. Choose your plan</div>
       <div class="plans">
+        <button type="button" class="plan-btn" data-plan="promo_monthly" id="plan-promo-btn" style="display:none;border-color:rgba(125,255,166,.45);">
+          <div class="plan-badge" style="background:linear-gradient(90deg,#7dffa6,#4dd3ff);color:#041025">Intro offer</div>
+          <div class="plan-name" id="plan-promo-name">First month</div>
+          <div class="plan-price" id="plan-promo-price">$0.99</div>
+          <div class="plan-note" id="plan-promo-note">Once per account</div>
+        </button>
         <button type="button" class="plan-btn" data-plan="monthly">
           <div class="plan-name" id="plan-monthly-name">Monthly</div>
           <div class="plan-price" id="plan-monthly-price">$2.49/month</div>
@@ -255,7 +261,7 @@
   </main>
 
   <footer class="premium-footer">
-    © 2026 Celma Tech Foundation · MyJournal+
+    © <span class="auto-year">2026</span> Celma Tech Foundation · MyJournal+
   </footer>
 
   <!-- Firebase Auth (required so the server can identify the user) -->
@@ -389,6 +395,34 @@
     });
   }
 
+
+  async function refreshPromoEligibility() {
+    const btn = document.getElementById('plan-promo-btn');
+    if (!btn) return;
+    try {
+      const token = await getIdToken();
+      if (!token) { btn.style.display = 'none'; return; }
+      const res = await fetch(API_BASE + '/api/payments/promo-eligibility', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.eligible) {
+        btn.style.display = '';
+        // Prefer intro plan selection for eligible users
+        document.querySelectorAll('.plan-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        const hidden = document.getElementById('selected-plan');
+        if (hidden) hidden.value = 'promo_monthly';
+      } else {
+        btn.style.display = 'none';
+      }
+    } catch (e) {
+      console.warn('promo eligibility', e);
+      btn.style.display = 'none';
+    }
+  }
+
   // ========== Start PayChangu ==========
   window.startPayChanguPayment = async function () {
     const plan = selectedPlan();
@@ -399,7 +433,7 @@
     if (!token) {
       setLoading(false, 'paychangu');
       showStatus('error', 'Please sign in first to upgrade.');
-      setTimeout(() => { window.location.href = 'login.html'; }, 1500);
+      setTimeout(() => { window.location.href = 'login'; }, 1500);
       return;
     }
 
@@ -441,7 +475,7 @@
     if (!token) {
       setLoading(false, 'paypal');
       showStatus('error', 'Please sign in first to upgrade.');
-      setTimeout(() => { window.location.href = 'login.html'; }, 1500);
+      setTimeout(() => { window.location.href = 'login'; }, 1500);
       return;
     }
 
@@ -517,13 +551,13 @@
         if (res.ok && data.success) {
           sessionStorage.removeItem('mj_pending_paypal_order');
           sessionStorage.removeItem('mj_pending_plan');
-          showStatus('success', 'Premium activated! Redirecting…');
-          setTimeout(() => { window.location.replace('home.html'); }, 1800);
+          showStatus('success', 'Payment confirmed. Premium activated! Redirecting…');
+          setTimeout(() => { window.location.replace('home'); }, 1800);
           return;
         }
 
         setLoading(false, 'paypal');
-        showStatus('info', data.message || data.error || 'Payment received. Premium will activate shortly. If it does not, contact support with order: ' + orderId);
+        showStatus('error', data.message || data.error || ('PayPal payment not confirmed. Premium was NOT activated. Order: ' + orderId));
       } catch (e) {
         console.error(e);
         setLoading(false, 'paypal');
@@ -532,17 +566,18 @@
       return;
     }
 
-    // ---------- PayChangu return (original logic) ----------
+    // ---------- PayChangu return ----------
+    // NEVER trust URL ?status=success alone. Only server verify can activate premium.
     const tx = params.get('tx_ref') || params.get('tx') || sessionStorage.getItem('mj_pending_tx');
     if (!tx) return;
 
-    if (status && !['success', 'successful', 'completed', 'paid'].includes(status)) {
-      showStatus('error', 'Payment was cancelled or failed. You can try again.');
+    if (status && ['cancelled', 'canceled', 'failed', 'error'].includes(String(status).toLowerCase())) {
+      showStatus('error', 'Payment was cancelled or failed. You were NOT charged and Premium was NOT activated.');
       sessionStorage.removeItem('mj_pending_tx');
       return;
     }
 
-    showStatus('info', 'Verifying your payment…');
+    showStatus('info', 'Checking payment with PayChangu… Premium is only activated after confirmed payment.');
     setLoading(true, 'paychangu');
 
     const token = await getIdToken();
@@ -563,21 +598,22 @@
       });
       const data = await res.json().catch(() => ({}));
 
-      if (res.ok && data.success) {
+      if (res.ok && data.success === true) {
         sessionStorage.removeItem('mj_pending_tx');
         sessionStorage.removeItem('mj_pending_plan');
-        showStatus('success', 'Premium activated! Redirecting…');
-        setTimeout(() => { window.location.replace('home.html'); }, 1800);
+        showStatus('success', 'Payment confirmed. Premium activated! Redirecting…');
+        setTimeout(() => { window.location.replace('home'); }, 1800);
         return;
       }
 
       console.log('Verify response:', data);
       setLoading(false, 'paychangu');
-      showStatus('info', data.message || 'Payment received. Premium will activate shortly. If it does not, contact support with your reference: ' + tx);
+      // Do NOT say "Payment received" — that misleads users
+      showStatus('error', data.message || data.error || ('Payment not confirmed yet. Premium was NOT activated. Reference: ' + tx));
     } catch (e) {
       console.error(e);
       setLoading(false, 'paychangu');
-      showStatus('error', 'Could not verify yet. Keep this page open or contact support with reference: ' + tx);
+      showStatus('error', 'Could not verify payment. Premium was NOT activated. Reference: ' + tx);
     }
   }
 
@@ -608,7 +644,8 @@
           showStatus('info', 'Please sign in to upgrade. Redirecting to login…');
           setTimeout(() => { window.location.href = LOGIN_PAGE; }, 1200);
         } else if (user) {
-          showStatus('success', 'Signed in as ' + (user.email || 'user') + '. Choose a plan and pay.');
+          showStatus('info', 'Signed in as ' + (user.email || 'user') + '. Choose a plan, then complete payment. Premium activates only after the provider confirms payment.');
+          refreshPromoEligibility();
         }
         resolve();
       });
@@ -623,5 +660,6 @@
   });
 })();
   </script>
+  <script src="js/auto-year.js" defer></script>
 </body>
 </html>

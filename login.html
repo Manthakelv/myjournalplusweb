@@ -182,6 +182,54 @@ if(document.body)apply();else document.addEventListener('DOMContentLoaded',apply
 
 <meta name="robots" content="noindex,follow">
 <link rel="canonical" href="https://myjournalplus.com/login">
+  <style id="auth-form-desktop-phase2">
+    @media (min-width: 900px) {
+      .auth-card, .auth-panel, main.auth-main, .login-card {
+        max-width: 440px;
+        width: 100%;
+      }
+      .auth-form input, #login-form input, #login-password, #login-email {
+        min-height: 48px;
+        font-size: 15px;
+        padding: 12px 14px;
+      }
+      .auth-form .btn, #login-form .btn, button.btn.primary {
+        min-height: 48px;
+        font-size: 15px;
+      }
+    }
+  </style>
+
+<style id="phase4-desktop-auth">
+/* phase4-desktop-auth */
+@media (min-width: 900px) {
+  .auth-container, .auth-card, .auth-panel, main.auth-main, .login-card, .signup-card {
+    max-width: 460px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    padding: 28px 32px !important;
+  }
+  .auth-form input, .auth-form select, #login-form input, #signup-form input {
+    min-height: 46px !important;
+    padding: 12px 14px !important;
+    font-size: 15px !important;
+  }
+  .auth-form .btn, #login-form .btn, #signup-form .btn, button.btn.primary {
+    min-height: 48px !important;
+    padding: 12px 18px !important;
+    font-size: 15px !important;
+  }
+  .auth-container h1, .auth-card h1, .logo-title {
+    font-size: 1.55rem !important;
+  }
+}
+@media (min-width: 1200px) {
+  .auth-container, .auth-card, .auth-panel, main.auth-main {
+    max-width: 480px !important;
+  }
+}
+</style>
+
 </head>
 
 
@@ -303,7 +351,7 @@ if(document.body)apply();else document.addEventListener('DOMContentLoaded',apply
 
     <footer style="width:95%;display:inline;justify-content:space-between;text-align:center;align-items:center;margin-top:10px">
       <div><a href="about" class="tiny-link">About</a> · <a href="terms" class="tiny-link">Terms</a> · <a href="privacy" class="tiny-link">Privacy</a> </br> <a href="/updates">Download Android App </a> </div> 
-      <div class="app-footer">Celma - 2026</div>
+      <div class="app-footer">Celma · <span class="auto-year">2026</span></div>
     </footer>
   </main>
 
@@ -312,7 +360,7 @@ if(document.body)apply();else document.addEventListener('DOMContentLoaded',apply
     <div class="modal-card small glassreset">
       <h3>Reset password</h3>
       <p>Enter your email to receive a reset link</p>
-      <input id="reset-email" type="email" placeholder="support@myjournalplus.com" />
+      <input id="reset-email" type="email" placeholder="you@example.com" />
       <div class="modal-actions">
         <button id="reset-send" class="btn primary">Send reset link</button>
         <button id="reset-close" class="btn">Close</button>
@@ -336,5 +384,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <script src="referral-signup-helper.js"></script>
 <script src="pwa-install.js"></script>
 
+  <script src="js/auto-year.js" defer></script>
 </body>
 </html>

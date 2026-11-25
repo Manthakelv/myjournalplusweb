@@ -229,6 +229,7 @@
       <li><a href="mood" class="menu-item"> <i data-lucide="chart-no-axes-combined"></i> Mood Tracker</a></li>
       <li><a href="ai-insights" class="menu-item"><i data-lucide="sparkles"></i> AI Insights</a></li>
       <li><a href="settings" class="menu-item"> <i data-lucide="settings-2"></i> Settings</a></li>
+      <li><a href="https://myjournalplus.com/updates" class="menu-item"><i data-lucide="download"></i> Download App</a></li>
       <li><a href="mailto:support@myjournalplus.com?subject=My%20Journal%20Help" class="menu-item"><i data-lucide="message-circle"></i> Contact</a></li>
       <li><button id="signout-btn" type="button" class="menu-item danger"><i data-lucide="log-out"></i> Sign out</button></li>
     </ul>
@@ -270,7 +271,22 @@
     </div>
   </div>
 
-  <footer class="app-footer">Celma · 2026</footer>
+  <footer class="app-footer">© <span class="auto-year">2026</span> MyJournal+ · Celma Tech</footer>
+
+  <!-- First-time interactive tutorial (Phase 4) — only for users with no entries -->
+  <div id="onboarding-overlay" class="onboarding-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="onboard-title">
+    <div class="onboarding-card">
+      <div class="onboarding-step-indicator" id="onboard-dots" aria-hidden="true"></div>
+      <h2 id="onboard-title">Welcome to MyJournal+</h2>
+      <p id="onboard-step-text">Would you like a short guided tour of how to create and open your first journal entry?</p>
+      <div class="onboarding-actions">
+        <button type="button" id="onboard-back" class="btn ghost" style="display:none">Back</button>
+        <button type="button" id="onboard-next" class="btn primary">Start tour</button>
+        <button type="button" id="onboard-skip" class="btn ghost">Skip for now</button>
+      </div>
+      <p class="tiny muted">You can restart this tour anytime from Settings → Restart guided tour.</p>
+    </div>
+  </div>
 
   <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
@@ -278,7 +294,8 @@
   <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-messaging-compat.js"></script>
   <script src="js/subscription-config.js"></script>
   <script src="main.js"></script>
-<script src="referral-signup-helper.js"></script>
-<script src="pwa-install.js"></script>
+  <script src="referral-signup-helper.js"></script>
+  <script src="pwa-install.js"></script>
+  <script src="js/auto-year.js" defer></script>
 </body>
 </html>

@@ -88,56 +88,64 @@ if(document.body)apply();else document.addEventListener('DOMContentLoaded',apply
     </div>
  <input id="entry-title" class="editor-title" placeholder="Title" aria-label="Entry title" />
     <div class="editor-toolbar" role="toolbar" aria-label="Formatting toolbar">
+      <!-- History -->
+      <div class="tool-group">
+        <button data-cmd="undo" title="Undo" aria-label="Undo">↶</button>
+        <button data-cmd="redo" title="Redo" aria-label="Redo">↷</button>
+      </div>
+
       <!-- Block formats -->
       <div class="tool-group">
-        <select id="block-format" title="Format">
+        <select id="block-format" title="Paragraph format" aria-label="Block format">
           <option value="P">Body</option>
-          <option value="H1">H1</option>
-          <option value="H2">H2</option>
-          <option value="H3">H3</option>
-          <option value="H4">H4</option>
+          <option value="H1">Heading 1</option>
+          <option value="H2">Heading 2</option>
+          <option value="H3">Heading 3</option>
+          <option value="H4">Heading 4</option>
         </select>
       </div>
 
       <!-- Inline styles -->
       <div class="tool-group">
-        <button data-cmd="bold" title="Bold"><b>B</b></button>
-        <button data-cmd="italic" title="Italic"><i>I</i></button>
-        <button data-cmd="underline" title="Underline"><u>U</u></button>
-        <button data-cmd="strikeThrough" title="Strikethrough"><s>S</s></button>
+        <button data-cmd="bold" title="Bold (Ctrl+B)" aria-label="Bold"><b>B</b></button>
+        <button data-cmd="italic" title="Italic (Ctrl+I)" aria-label="Italic"><i>I</i></button>
+        <button data-cmd="underline" title="Underline (Ctrl+U)" aria-label="Underline"><u>U</u></button>
+        <button data-cmd="strikeThrough" title="Strikethrough" aria-label="Strikethrough"><s>S</s></button>
       </div>
 
       <!-- Lists + indent -->
       <div class="tool-group">
-        <button data-cmd="insertUnorderedList" title="Bulleted list">•</button>
-        <button id="ordered-list-btn" title="Numbered list">1.</button>
-        <button id="lettered-list-btn" title="Lettered list">a)</button>
-        <button data-cmd="outdent" title="Decrease indent">◀</button>
-        <button data-cmd="indent" title="Increase indent">▶</button>
+        <button data-cmd="insertUnorderedList" title="Bulleted list" aria-label="Bulleted list">•</button>
+        <button id="ordered-list-btn" title="Numbered list" aria-label="Numbered list">1.</button>
+        <button id="lettered-list-btn" title="Lettered list (a, b, c)" aria-label="Lettered list">a.</button>
+        <button data-cmd="outdent" title="Decrease indent" aria-label="Outdent">◀</button>
+        <button data-cmd="indent" title="Increase indent" aria-label="Indent">▶</button>
       </div>
 
       <!-- Alignment -->
       <div class="tool-group">
-        <button data-cmd="justifyLeft" title="Align left">L</button>
-        <button data-cmd="justifyCenter" title="Align center">C</button>
-        <button data-cmd="justifyRight" title="Align right">R</button>
+        <button data-cmd="justifyLeft" title="Align left" aria-label="Align left">⬅</button>
+        <button data-cmd="justifyCenter" title="Align center" aria-label="Align center">☰</button>
+        <button data-cmd="justifyRight" title="Align right" aria-label="Align right">➡</button>
       </div>
 
-      <!-- Color -->
+      <!-- Colors & size (premium) -->
       <div class="tool-group">
-        <input id="color-picker" type="color" title="Text color" />
+        <label class="tool-label" for="color-picker" title="Text colour">A</label>
+        <input id="color-picker" type="color" title="Text colour" value="#1a1a1a" aria-label="Text colour" />
+        <label class="tool-label" for="highlight-picker" title="Highlight">🖍</label>
+        <input id="highlight-picker" type="color" title="Highlight colour" value="#fff59d" aria-label="Highlight colour" />
+    
       </div>
-       
-      
-      </div>
+    </div>
 
-    <div id="entry-content" class="entry-editor" contenteditable="true" spellcheck="true" aria-label="Entry content" aria-placeholder="Write your thoughts here..."></div>
+    <div id="entry-content" class="entry-editor" contenteditable="true" spellcheck="true" aria-label="Entry content" data-placeholder="Write your thoughts here..."></div>
     <div id="word-count-display" class="word-count-display" aria-live="polite">Words: 0</div>
   </main>
 
-  <footer style="width:95%;display:inline;justify-content:space-between;text-align:center;align-items:center;margin-top:10px">
-    <div><a href="about" class="tiny-link">About</a> · <a href="terms" class="tiny-link">Terms &amp; Conditions</a> </br> <a href="/updates"> Download Android App </a> </div>
-    <div class="app-footer">Celma - 2026</div>
+  <footer class="editor-footer">
+    
+    <div class="app-footer">© <span class="auto-year">2026</span> MyJournal+ · Celma Tech</div>
   </footer>
 <!-- Google Tag Manager (noscript) -->
 <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KT6GJ8Z3"
@@ -152,7 +160,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <!-- main.js contains the premium modal, editor logic, and save handlers -->
   <script src="js/subscription-config.js"></script>
   <script src="main.js"></script>
-
-<script src="/pwa-install.js" defer></script>
+  <script src="js/auto-year.js" defer></script>
+  <script src="/pwa-install.js" defer></script>
 </body>
 </html>

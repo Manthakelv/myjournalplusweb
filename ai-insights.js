@@ -8,7 +8,7 @@
 //    a) Set window.BACKEND_AI_INSIGHTS_URL = 'https://....' before this script loads, OR
 //    b) Change the DEFAULT_BACKEND_URL constant below.
 
-const DEFAULT_BACKEND_URL = 'https://myjournalplusaiinsights.vercel.app/ai-insights';
+const DEFAULT_BACKEND_URL = 'https://myjournalpluswebai.vercel.app/ai-insights';
 
 let BACKEND_AI_INSIGHTS_URL =
   (typeof window !== 'undefined' && window.BACKEND_AI_INSIGHTS_URL) ||
@@ -61,11 +61,50 @@ function escapeHtml(s) {
   return d.innerHTML;
 }
 
+function stripMarkdownClient(text) {
+  let t = String(text == null ? '' : text);
+  t = t.replace(/```[\s\S]*?```/g, function (block) {
+    return block.replace(/```\w*\n?/g, '').replace(/```/g, '');
+  });
+  t = t.replace(/`([^`]+)`/g, '$1');
+  t = t.replace(/^#{1,6}\s+/gm, '');
+  t = t.replace(/\*\*\*(.+?)\*\*\*/g, '$1');
+  t = t.replace(/\*\*(.+?)\*\*/g, '$1');
+  t = t.replace(/\*(.+?)\*/g, '$1');
+  t = t.replace(/__(.+?)__/g, '$1');
+  t = t.replace(/_(.+?)_/g, '$1');
+  t = t.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+  t = t.replace(/^[-*_]{3,}\s*$/gm, '');
+  return t.trim();
+}
+
+/** Safe plain-text renderer: no Markdown, no untrusted HTML */
 function formatMessageHtml(text) {
-  let t = escapeHtml(text);
-  t = t.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-  t = t.replace(/\n/g, '<br>');
-  return t;
+  const plain = stripMarkdownClient(text);
+  return escapeHtml(plain).replace(/\n/g, '<br>');
+}
+
+function mapAiErrorMessage(code, serverMessage) {
+  const c = String(code || '');
+  const fallbacks = {
+    authentication_required: 'Your session needs refreshing. Please sign in again.',
+    invalid_session: 'Your session needs refreshing. Please sign in again.',
+    premium_required: serverMessage || 'AI Insights requires an active Premium subscription.',
+    rate_limit_exceeded: 'MyJournal+ AI is experiencing unusually high demand. Please try again in about a minute.',
+    provider_busy: 'MyJournal+ AI is experiencing unusually high demand. Please try again later.',
+    network_error: 'MyJournal+ AI is temporarily unavailable. Please try again shortly.',
+    server_not_configured: 'MyJournal+ AI is temporarily unavailable. Please try again shortly.',
+    provider_error: 'We could not complete your insights right now. Your journal entries remain safe.',
+    empty_model_response: 'We could not complete your insights right now. Please try a shorter question.',
+    origin_not_allowed: 'This website is not authorized to use MyJournal+ AI.',
+    prompt_too_long: 'Your request is too long. Shorten the journal text and try again.',
+    prompt_required: 'No question was provided.',
+  };
+  if (fallbacks[c]) return fallbacks[c];
+  // Never surface provider names to users
+  let m = String(serverMessage || 'Your request could not be completed. Please try again.');
+  m = m.replace(/Gemini|Google AI Studio|generativelanguage/gi, 'MyJournal+ AI');
+  return m;
 }
 
 function addMessage(text, sender = 'assistant', isHtml = false, skipSave = false) {
@@ -264,7 +303,9 @@ function buildConversationContext() {
   context += '- Use specific examples from their journal when relevant\n';
   context += '- Acknowledge their feelings and validate their experiences\n';
   context += '- Focus on growth, resilience, and positive coping strategies\n';
-  context += '- Keep responses concise but meaningful (2-4 short paragraphs max)\n\n';
+  context += '- Keep responses concise but meaningful (2-4 short paragraphs max)\n';
+  context += '- Respond in plain text only: no Markdown, no asterisks for bold, no hash headings, no backticks\n';
+  context += '- You are MyJournal+ AI; never mention other AI providers\n\n';
 
   if (userEntries.length > 0) {
     context += "USER'S RECENT ENTRIES SUMMARY:\n";
@@ -324,23 +365,25 @@ async function ensurePremiumAccessOrRedirect() {
           .get()
           .catch(() => null);
         const data = doc && doc.exists ? doc.data() : {};
-        if (!data || !data.isPremium) {
+        let entitled = !!(data && (data.isPremium || data.premium));
+        if (typeof window.MJEntitlement === 'object' && window.MJEntitlement.evaluateEntitlement) {
+          const ev = window.MJEntitlement.evaluateEntitlement(data || {});
+          entitled = !!ev.entitled;
+          if (ev.reason === 'expired') {
+            showSimpleDialog('Your Premium subscription has expired. Renew to continue using MyJournal+ AI.', {
+              buttons: [
+                { text: 'Renew', class: 'btn primary', onClick: () => { window.location.href = 'payment.html'; } },
+                { text: 'Back', class: 'btn', onClick: () => { window.location.href = 'home.html'; } },
+              ],
+            });
+            return resolve(false);
+          }
+        }
+        if (!entitled) {
           showSimpleDialog('AI Insights is a Premium feature. Upgrade to use it.', {
             buttons: [
-              {
-                text: 'Upgrade',
-                class: 'btn primary',
-                onClick: () => {
-                  window.location.href = 'payment.html';
-                },
-              },
-              {
-                text: 'Back',
-                class: 'btn',
-                onClick: () => {
-                  window.location.href = 'home.html';
-                },
-              },
+              { text: 'Upgrade', class: 'btn primary', onClick: () => { window.location.href = 'payment.html'; } },
+              { text: 'Back', class: 'btn', onClick: () => { window.location.href = 'home.html'; } },
             ],
           });
           return resolve(false);
@@ -398,22 +441,7 @@ async function requestAI(prompt, maxTokens = 800) {
     });
 
     throw new Error(
-      'Could not reach the AI backend.\n\n' +
-        'DIAGNOSIS:\n' +
-        '• Endpoint: ' +
-        BACKEND_AI_INSIGHTS_URL +
-        '\n' +
-        '• Page origin: ' +
-        pageOrigin +
-        '\n' +
-        '• Error: ' +
-        (error && error.message ? error.message : String(error)) +
-        '\n\n' +
-        'Checklist:\n' +
-        '1. Is the Vercel project deployed and the URL correct?\n' +
-        '2. Is this exact origin allowed? (see TRUSTED_ORIGINS + ALLOWED_ORIGINS in the backend)\n' +
-        '3. Open DevTools → Network, retry, and inspect the failed request.\n' +
-        '4. Check Vercel function logs for the requestId if any response reached the server.'
+      mapAiErrorMessage('network_error', 'MyJournal+ AI is temporarily unavailable. Please try again shortly.')
     );
   }
 
@@ -430,17 +458,7 @@ async function requestAI(prompt, maxTokens = 800) {
       endpoint: BACKEND_AI_INSIGHTS_URL,
       pageOrigin,
     });
-    throw new Error(
-      'AI backend returned a non-JSON response (HTTP ' +
-        response.status +
-        ').\n\n' +
-        'DIAGNOSIS:\n' +
-        '• This usually means the URL is wrong, the serverless function crashed, or a platform error page was returned.\n' +
-        '• Body preview: ' +
-        rawText.slice(0, 180).replace(/\s+/g, ' ') +
-        '\n' +
-        '• Check Vercel logs for the function /api/ai-insights.'
-    );
+    throw new Error(mapAiErrorMessage('provider_error', 'MyJournal+ AI is temporarily unavailable. Please try again shortly.'));
   }
 
   if (!response.ok) {
@@ -459,46 +477,12 @@ async function requestAI(prompt, maxTokens = 800) {
       elapsedMs: Date.now() - startedAt,
     });
 
-    // Friendly + diagnostic message for common codes
-    let hint = '';
-    switch (code) {
-      case 'authentication_required':
-      case 'invalid_session':
-        hint = ' Sign out and sign in again to refresh your Firebase token.';
-        break;
-      case 'premium_required':
-        hint = ' Your account is not marked isPremium:true in Firestore.';
-        break;
-      case 'origin_not_allowed':
-        hint =
-          ' Add this exact origin to the backend TRUSTED_ORIGINS list or the ALLOWED_ORIGINS env var: ' +
-          pageOrigin;
-        break;
-      case 'server_not_configured':
-        hint =
-          ' Set GEMINI_API_KEY, FIREBASE_WEB_API_KEY and FIREBASE_PROJECT_ID in the Vercel project environment variables, then redeploy.';
-        break;
-      case 'rate_limit_exceeded':
-      case 'gemini_quota_exceeded':
-        hint = ' Wait about a minute and try again.';
-        break;
-      case 'gemini_key_rejected':
-      case 'gemini_model_not_found':
-        hint = ' Check GEMINI_API_KEY and GEMINI_MODEL in Vercel env vars.';
-        break;
-      default:
-        hint = requestId ? ' Reference: ' + requestId : '';
-    }
-
-    throw new Error(message + ' [' + code + ', HTTP ' + response.status + ']' + (requestId ? ' (ref: ' + requestId + ')' : '') + hint);
+    throw new Error(mapAiErrorMessage(code, message));
   }
 
   const result = payload.text || payload.response || payload.output || '';
   if (!result) {
-    throw new Error(
-      'The AI service returned an empty response.' +
-        (payload.requestId ? ' Reference: ' + payload.requestId : '')
-    );
+    throw new Error(mapAiErrorMessage('empty_model_response', 'We could not complete your insights right now. Please try again.'));
   }
 
   console.info('[MyJournal+ AI] Success', {

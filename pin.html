@@ -171,7 +171,7 @@ if(document.body)apply();else document.addEventListener('DOMContentLoaded',apply
     if (!u) {
       // Not logged in -> redirect to login page
       setMessage('Not signed in. Redirecting to login...');
-      setTimeout(() => { window.location.href = 'index'; }, 800);
+      setTimeout(() => { window.location.href = 'login'; }, 800);
       return;
     }
     // Show info about where we'll return to
@@ -232,7 +232,7 @@ if(document.body)apply();else document.addEventListener('DOMContentLoaded',apply
           // optionally force sign out (safer)
           setTimeout(() => {
             try { auth.signOut().catch(()=>{}); } catch(e){}
-            window.location.href = 'index';
+            window.location.href = 'login';
           }, 1200);
         } else {
           pinInput.value = '';
