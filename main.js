@@ -1062,55 +1062,166 @@ function toggleOrderedList(type = 'decimal') {
 function applyForeColor(value) { execFormattingCommand('foreColor', value); }
 
 // ===========================
-// EXPORT HELPERS
+// EXPORT HELPERS (professional layout, clean text)
 // ===========================
+function mjReadableBody(content) {
+  if (!content) return '';
+  if (typeof mjToDisplayHtml === 'function' && !mjLooksLikeHtml(content)) {
+    content = mjMarkdownToHtml(content);
+  }
+  let s = String(content);
+  s = s.replace(/<br\s*\/?>/gi, '\n');
+  s = s.replace(/<\/p>/gi, '\n\n');
+  s = s.replace(/<\/div>/gi, '\n');
+  s = s.replace(/<\/h[1-6]>/gi, '\n\n');
+  s = s.replace(/<li[^>]*>/gi, '• ');
+  s = s.replace(/<\/li>/gi, '\n');
+  s = s.replace(/<\/?(ul|ol)[^>]*>/gi, '\n');
+  s = s.replace(/<[^>]+>/g, '');
+  s = s.replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<')
+       .replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+  s = s.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  return s;
+}
+
+function mjFormatEntryDate(e) {
+  try {
+    if (e.updatedAt && e.updatedAt.toDate) return e.updatedAt.toDate().toLocaleString();
+    if (e.createdAt && e.createdAt.toDate) return e.createdAt.toDate().toLocaleString();
+    if (e.updatedAt) return new Date(e.updatedAt).toLocaleString();
+    if (e.createdAt) return new Date(e.createdAt).toLocaleString();
+  } catch (err) {}
+  return '';
+}
+
+function mjDownloadBlob(filename, mime, data) {
+  const blob = data instanceof Blob ? data : new Blob([data], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 async function exportEntriesToPDF(entries) {
   if (!entries || entries.length === 0) { showDialog('No entries to export'); return; }
   if (window.jspdf || window.jsPDF) {
     const { jsPDF } = window.jspdf || window;
     const doc = new jsPDF();
-    let y = 16;
+    const pageW = doc.internal.pageSize.getWidth();
+    const margin = 16;
+    const maxW = pageW - margin * 2;
+    let y = margin;
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(16);
+    doc.text('MyJournal+', margin, y);
+    y += 8;
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(10);
+    doc.setTextColor(100);
+    doc.text('Personal journal export · ' + new Date().toLocaleString() + ' · ' + entries.length + ' entries', margin, y);
+    doc.setTextColor(0);
+    y += 10;
+    doc.setDrawColor(180);
+    doc.line(margin, y, pageW - margin, y);
+    y += 10;
+
     for (let i = 0; i < entries.length; i++) {
       const e = entries[i];
-      doc.setFontSize(14);
-      doc.text(e.title || 'Untitled', 12, y);
-      y += 8;
+      const title = e.title || 'Untitled';
+      const when = mjFormatEntryDate(e);
+      const body = mjReadableBody(e.content || '');
+
+      if (y > 260) { doc.addPage(); y = margin; }
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(13);
+      const titleLines = doc.splitTextToSize(title, maxW);
+      doc.text(titleLines, margin, y);
+      y += titleLines.length * 6 + 2;
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      doc.setTextColor(110);
+      const meta = [when, e.mood ? ('Mood: ' + e.mood) : '', e.wordCount ? (e.wordCount + ' words') : '']
+        .filter(Boolean).join(' · ');
+      if (meta) { doc.text(meta, margin, y); y += 6; }
+      doc.setTextColor(0);
+
       doc.setFontSize(11);
-      const text = (e.content || '').replace(/<\/?[^>]+(>|$)/g, '');
-      const lines = doc.splitTextToSize(text, 180);
-      doc.text(lines, 12, y);
-      y += lines.length * 6 + 10;
-      if (y > 260 && i < entries.length - 1) { doc.addPage(); y = 16; }
+      const bodyLines = doc.splitTextToSize(body || '(No content)', maxW);
+      for (let li = 0; li < bodyLines.length; li++) {
+        if (y > 280) { doc.addPage(); y = margin; }
+        doc.text(bodyLines[li], margin, y);
+        y += 5.5;
+      }
+      y += 8;
+      doc.setDrawColor(220);
+      doc.line(margin, y, pageW - margin, y);
+      y += 10;
     }
-    doc.save('myjournal-entries.pdf');
+    doc.save('MyJournalPlus_export.pdf');
     return;
   }
-  let blobText = '';
-  entries.forEach(e => {
-    blobText += (e.title || 'Untitled') + '\n\n' + (e.content || '').replace(/<\/?[^>]+(>|$)/g, '') + '\n\n---\n\n';
+  // Fallback: professional text file
+  exportEntriesToTXT(entries);
+}
+
+function exportEntriesToTXT(entries) {
+  if (!entries || entries.length === 0) { showDialog('No entries to export'); return; }
+  let out = '';
+  out += '════════════════════════════════════════\n';
+  out += '  MyJournal+\n';
+  out += '  Personal journal export\n';
+  out += '════════════════════════════════════════\n';
+  out += 'Exported: ' + new Date().toLocaleString() + '\n';
+  out += 'Entries:  ' + entries.length + '\n\n';
+
+  entries.forEach((e, i) => {
+    out += '────────────────────────────────────────\n';
+    out += 'Entry ' + (i + 1) + ' of ' + entries.length + '\n';
+    out += '────────────────────────────────────────\n';
+    out += (e.title || 'Untitled') + '\n';
+    const when = mjFormatEntryDate(e);
+    if (when) out += 'Date: ' + when + '\n';
+    if (e.mood) out += 'Mood: ' + e.mood + '\n';
+    if (e.wordCount) out += 'Words: ' + e.wordCount + '\n';
+    out += '\n';
+    out += (mjReadableBody(e.content || '') || '(No content)') + '\n\n';
   });
-  const blob = new Blob([blobText], { type: 'text/plain' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a'); a.href = url; a.download = 'myjournal-entries.txt'; a.click();
-  URL.revokeObjectURL(url);
+
+  out += '════════════════════════════════════════\n';
+  out += 'End of export · Celma Tech · MyJournal+\n';
+  out += '════════════════════════════════════════\n';
+  mjDownloadBlob('MyJournalPlus_export.txt', 'text/plain;charset=utf-8', out);
 }
 
 function exportEntriesToCSV(entries) {
   if (!entries || entries.length === 0) { showDialog('No entries to export'); return; }
-  const rows = [['Title', 'Content', 'CreatedAt']];
-  entries.forEach(e => {
-    const title = (e.title || '').replace(/"/g, '""');
-    const content = (e.content || '').replace(/<\/?[^>]+(>|$)/g, '').replace(/"/g, '""');
-    const created = e.createdAt && e.createdAt.toDate ? e.createdAt.toDate().toISOString() : '';
-    rows.push(`"${title}","${content}","${created}"`);
+  function esc(s) {
+    return '"' + String(s || '').replace(/"/g, '""') + '"';
+  }
+  const rows = [['Entry #', 'Title', 'Date', 'Mood', 'Word Count', 'Content']];
+  entries.forEach((e, i) => {
+    rows.push([
+      String(i + 1),
+      esc(e.title || 'Untitled'),
+      esc(mjFormatEntryDate(e)),
+      esc(e.mood || ''),
+      String(e.wordCount || 0),
+      esc(mjReadableBody(e.content || ''))
+    ].join(','));
   });
-  const csv = rows.join('\n');
-  const blob = new Blob([csv], { type: 'text/csv' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a'); a.href = url; a.download = 'myjournal-entries.csv'; a.click();
-  URL.revokeObjectURL(url);
+  // UTF-8 BOM so Excel opens columns correctly
+  const csv = '\uFEFF' + 'Entry #,Title,Date,Mood,Word Count,Content\n' + rows.slice(1).join('\n');
+  mjDownloadBlob('MyJournalPlus_export.csv', 'text/csv;charset=utf-8', csv);
 }
 
+// ===========================
+// WORD COUNT & LIMIT CHECKING
+// ===========================
 // ===========================
 // WORD COUNT & LIMIT CHECKING
 // ===========================
