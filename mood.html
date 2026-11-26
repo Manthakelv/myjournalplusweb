@@ -301,7 +301,30 @@ if(document.body)apply();else document.addEventListener('DOMContentLoaded',apply
       return new Date(ts);
     }
 
-    // Colors + emoji + phrase for mood values 1..5
+    
+    function mjNormalizeMood(m) {
+      const meta = {
+        1: { emoji: '😔', label: 'Terrible' },
+        2: { emoji: '😕', label: 'Bad' },
+        3: { emoji: '😐', label: 'Okay' },
+        4: { emoji: '🙂', label: 'Good' },
+        5: { emoji: '😄', label: 'Excellent' }
+      };
+      const value = Number(m.value || m.score || 0);
+      const info = meta[value] || meta[3];
+      return Object.assign({}, m, {
+        value: value || 3,
+        score: value || 3,
+        emoji: m.emoji || info.emoji,
+        label: m.mood || m.label || info.label,
+        mood: m.mood || m.label || info.label,
+        description: m.description || m.note || '',
+        note: m.note || m.description || '',
+        tags: m.tags || []
+      });
+    }
+
+// Colors + emoji + phrase for mood values 1..5
     const MOOD_COLORS = {
       1: '#ff6b6b',
       2: '#ffb86b',
@@ -363,7 +386,7 @@ if(document.body)apply();else document.addEventListener('DOMContentLoaded',apply
             <div style="width:48px;font-size:20px">${m.emoji || ''}</div>
             <div style="flex:1">
               <div style="font-weight:700">${formatMoodShort(m.value)} • <span class="tiny" style="font-weight:600;color:var(--muted)">${d.toLocaleString()}</span></div>
-              <div class="tiny" style="margin-top:4px">${(m.description || '')}</div>
+              <div class="tiny" style="margin-top:4px">${(m.description || m.note || '')}</div>
               <div class="tiny" style="margin-top:6px;color:var(--muted)">${(m.tags || []).join(', ')}</div>
             </div>
             <div style="display:flex;gap:8px;align-items:center">
@@ -402,12 +425,12 @@ if(document.body)apply();else document.addEventListener('DOMContentLoaded',apply
 
         // Today's mood
         const today = moods.length ? moods[0] : null;
-        todayEl.textContent = formatMoodShort(today ? (today.value || '-') : '-');
+        todayEl.textContent = formatMoodShort(today ? (today.value || today.score || '-') : '-');
 
         // Weekly average (last 7 days)
         const weekCut = new Date(Date.now() - (7*24*60*60*1000));
         const weekItems = moods.filter(m => (toDate(m.createdAt) || 0) >= weekCut);
-        const weekAvg = weekItems.length ? (weekItems.reduce((s,x)=>s+(x.value||0),0)/weekItems.length).toFixed(1) : '-';
+        const weekAvg = weekItems.length ? (weekItems.reduce((s,x)=>s+(x.value||x.score||0),0)/weekItems.length).toFixed(1) : '-';
         weekAvgEl.textContent = formatMoodShort(weekAvg);
 
         // Streak calculation (consecutive days with at least one mood)
@@ -544,7 +567,7 @@ if(document.body)apply();else document.addEventListener('DOMContentLoaded',apply
       const q = db.collection('users').doc(uid).collection('moods').orderBy('createdAt','desc');
       const unsubscribe = q.onSnapshot(snap => {
         const arr = [];
-        snap.forEach(d => arr.push({ id: d.id, ...d.data() }));
+        snap.forEach(d => arr.push(mjNormalizeMood({ id: d.id, ...d.data() })));
         moodsCache = arr;
         const daysRange = Number(rangeSelect.value || 30);
         const chosenTag = tagFilter.value || '';
@@ -568,10 +591,19 @@ if(document.body)apply();else document.addEventListener('DOMContentLoaded',apply
         const tags = (document.getElementById('mood-tags') || {}).value.split(',').map(t=>t.trim()).filter(Boolean);
         saveBtn.setAttribute('disabled','true');
         try {
+          const _emoji = document.querySelector(`#mood-options .mood-btn[data-value="${selectedMoodValue}"]`)?.dataset?.emoji || '';
+          const _label = document.querySelector(`#mood-options .mood-btn[data-value="${selectedMoodValue}"]`)?.querySelector('.mood-label')?.textContent?.trim()
+            || ({1:'Terrible',2:'Bad',3:'Okay',4:'Good',5:'Excellent'})[selectedMoodValue]
+            || 'Okay';
           await db.collection('users').doc(uid).collection('moods').add({
+            // Shared schema with Android
             value: selectedMoodValue,
-            emoji: document.querySelector(`#mood-options .mood-btn[data-value="${selectedMoodValue}"]`)?.dataset?.emoji || '',
+            score: selectedMoodValue,
+            mood: _label,
+            label: _label,
+            emoji: _emoji,
             description: desc,
+            note: desc,
             tags,
             createdAt: firebase.firestore.FieldValue.serverTimestamp(),
             updatedAt: firebase.firestore.FieldValue.serverTimestamp()
@@ -605,7 +637,7 @@ if(document.body)apply();else document.addEventListener('DOMContentLoaded',apply
           if (!text) { showDialog('Not enough entries to generate insights'); return; }
           if (typeof BACKEND_AI_INSIGHTS_URL === 'undefined' || !BACKEND_AI_INSIGHTS_URL) {
             // fallback quick client-side summary
-            const avg = (moodsCache.reduce((s,m)=>s+(m.value||0),0) / (moodsCache.length||1)).toFixed(2);
+            const avg = (moodsCache.reduce((s,m)=>s+(m.value||m.score||0),0) / (moodsCache.length||1)).toFixed(2);
             document.getElementById('insights-content').textContent = `Recent average mood: ${avg}. Look for recurring tags and triggers in your entries.`;
             return;
           }
