@@ -962,6 +962,76 @@ window.addEventListener('online', () => {
 window.addEventListener('offline', () => updateOfflineBanner());
 document.addEventListener('DOMContentLoaded', () => updateOfflineBanner());
 
+
+// ===========================
+// SHARED CONTENT FORMAT (HTML canonical + Markdown legacy)
+// ===========================
+/** Detect HTML tags used by the contenteditable editor. */
+function mjLooksLikeHtml(s) {
+  return /<\s*(p|div|br|b|i|u|strong|em|ul|ol|li|h[1-6]|span|font|blockquote|pre|code|a)\b/i.test(s || '');
+}
+
+/** Lightweight Markdown → HTML for legacy Android entries. */
+function mjMarkdownToHtml(md) {
+  if (!md) return '';
+  if (mjLooksLikeHtml(md)) return md;
+  let s = String(md)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+  // bold / italic / underline / strike
+  s = s.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  s = s.replace(/__(.+?)__/g, '<u>$1</u>');
+  s = s.replace(/~~(.+?)~~/g, '<s>$1</s>');
+  s = s.replace(/(^|[^*])\*([^*]+)\*/g, '$1<i>$2</i>');
+  s = s.replace(/(^|[^_])_([^_]+)_/g, '$1<i>$2</i>');
+  // lines → paragraphs / lists
+  const lines = s.split(/\n/);
+  const out = [];
+  let inUl = false, inOl = false;
+  function closeLists() {
+    if (inUl) { out.push('</ul>'); inUl = false; }
+    if (inOl) { out.push('</ol>'); inOl = false; }
+  }
+  for (const line of lines) {
+    const ul = line.match(/^\s*[-*•]\s+(.*)$/);
+    const ol = line.match(/^\s*\d+\.\s+(.*)$/);
+    if (ul) {
+      if (inOl) { out.push('</ol>'); inOl = false; }
+      if (!inUl) { out.push('<ul>'); inUl = true; }
+      out.push('<li>' + ul[1] + '</li>');
+    } else if (ol) {
+      if (inUl) { out.push('</ul>'); inUl = false; }
+      if (!inOl) { out.push('<ol>'); inOl = true; }
+      out.push('<li>' + ol[1] + '</li>');
+    } else {
+      closeLists();
+      if (line.trim() === '') out.push('<br>');
+      else out.push('<p>' + line + '</p>');
+    }
+  }
+  closeLists();
+  return out.join('');
+}
+
+/** Normalize any stored content to HTML for display/editing on web. */
+function mjToDisplayHtml(content) {
+  if (!content) return '';
+  if (mjLooksLikeHtml(content)) return content;
+  return mjMarkdownToHtml(content);
+}
+
+/** Plain text snippet (no tags / markers) for list cards. */
+function mjPlainSnippet(content, maxLen) {
+  maxLen = maxLen || 160;
+  let html = mjToDisplayHtml(content || '');
+  const tmp = document.createElement('div');
+  tmp.innerHTML = html;
+  let text = (tmp.textContent || tmp.innerText || '').replace(/\s+/g, ' ').trim();
+  if (text.length > maxLen) text = text.slice(0, maxLen).trim() + '…';
+  return text;
+}
+
 // ===========================
 // EDITOR & FORMATTING HELPERS
 // ===========================
@@ -1665,7 +1735,7 @@ function setupHomePage() {
       return;
     }
     filtered.forEach(en => {
-      const fullText = (en.content || '').replace(/<\/?[^>]+(>|$)/g, '').replace(/\s+/g, ' ').trim();
+      const fullText = mjPlainSnippet(en.content || '', 2000);
       // Wrap soft at ~40 chars per visual line for card safety
       function wrap40(str, maxLen) {
         const words = String(str || '').split(' ');
@@ -2093,7 +2163,7 @@ function setupEditPage() {
       if (!doc.exists) return;
       const d = doc.data();
       titleInput.value = d.title || '';
-      editor.innerHTML = d.content || '';
+      editor.innerHTML = mjToDisplayHtml(d.content || '');
       if (d.theme) applyThemeToEditor(d.theme);
       updateWordCount();
     } catch (e) { console.error(e); }
@@ -2111,7 +2181,7 @@ function setupPreviewPage() {
     document.getElementById('preview-title').textContent = sessionStorage.getItem('preview_entry_title') || '(No title)';
     const pc = document.getElementById('preview-content');
     const content = sessionStorage.getItem('preview_entry_content') || '';
-    pc.innerHTML = content;
+    pc.innerHTML = mjToDisplayHtml(content);
     if (pc && pc.dataset && pc.dataset.theme) pc.classList.add(pc.dataset.theme);
     document.getElementById('preview-meta').textContent = 'Preview (not saved)';
     return;
@@ -2124,7 +2194,7 @@ function setupPreviewPage() {
     function renderPreview(d, metaExtra) {
       document.getElementById('preview-title').textContent = d.title || '(No title)';
       const contentEl = document.getElementById('preview-content');
-      contentEl.innerHTML = d.content || '';
+      contentEl.innerHTML = mjToDisplayHtml(d.content || '');
       if (d.theme) contentEl.classList.add(d.theme);
       let meta = '';
       try {
