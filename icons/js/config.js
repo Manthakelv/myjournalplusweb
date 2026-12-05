@@ -18,5 +18,5 @@ window.MJ_ADMIN_CONFIG = {
   // Management server base URL (no trailing slash)
   // Local: http://localhost:4050
   // Production: set to your deployed management server origin
-  managementApiBase: 'http://localhost:4050',
+  managementApiBase: 'http://myjournalplus-management.vercel.app',
 };
