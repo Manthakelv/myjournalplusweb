@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MyJournal+ — Advanced Admin</title>
+  <meta name="robots" content="noindex,nofollow" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/admin.css" />
+</head>
+<body>
+  <!-- Login -->
+  <div id="loginScreen">
+    <div class="login-card">
+      <div class="brand">MyJournal<span>+</span> Admin</div>
+      <p class="sub">Advanced administration &amp; business intelligence</p>
+      <form id="loginForm" autocomplete="on">
+        <label for="loginEmail">Email</label>
+        <input id="loginEmail" type="email" required autocomplete="username" placeholder="admin@example.com" />
+        <label for="loginPassword">Password</label>
+        <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="••••••••" />
+        <div class="login-error" id="loginError"></div>
+        <button type="submit" class="btn btn-primary" id="loginBtn">Sign in</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <!-- App -->
+  <div id="appShell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="title">MyJournal<span>+</span></div>
+        <div class="phase">Admin Intelligence · Production</div>
+      </div>
+      <nav class="nav" id="mainNav">
+        <div class="nav-section">Business</div>
+        <button class="nav-item active" data-panel="overview"><span class="icon">📊</span> Executive Overview</button>
+        <button class="nav-item" data-panel="users"><span class="icon">👥</span> User Management</button>
+        <button class="nav-item" data-panel="performance"><span class="icon">🔥</span> User Performance</button>
+        <button class="nav-item" data-panel="retention"><span class="icon">📈</span> Retention &amp; Cohorts</button>
+
+        <div class="nav-section">Product &amp; AI</div>
+        <button class="nav-item" data-panel="ai"><span class="icon">🤖</span> AI Insights Analytics</button>
+        <button class="nav-item" data-panel="features"><span class="icon">🧩</span> Feature Analytics</button>
+        <button class="nav-item" data-panel="acquisition"><span class="icon">🔗</span> Acquisition &amp; Referrals</button>
+
+        <div class="nav-section">Revenue</div>
+        <button class="nav-item" data-panel="subscriptions"><span class="icon">⭐</span> Subscriptions</button>
+        <button class="nav-item" data-panel="payments"><span class="icon">💳</span> Payments &amp; Finance</button>
+
+        <div class="nav-section">Communications</div>
+        <button class="nav-item" data-panel="fcm"><span class="icon">🔔</span> FCM Notifications</button>
+        <button class="nav-item" data-panel="email"><span class="icon">✉️</span> Email Centre</button>
+        <button class="nav-item" data-panel="messages"><span class="icon">💬</span> In-App Messages</button>
+
+        <div class="nav-section">System</div>
+        <button class="nav-item" data-panel="health"><span class="icon">🖥️</span> System Health</button>
+        <button class="nav-item" data-panel="settings"><span class="icon">⚙️</span> Settings &amp; Audit</button>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="admin-email" id="adminEmail">—</div>
+        <button class="btn btn-ghost" id="logoutBtn" style="width:100%;margin-top:4px">Sign out</button>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <button class="menu-toggle" id="menuToggle" aria-label="Menu">☰</button>
+        <h1 id="pageTitle">Executive Overview</h1>
+        <div class="spacer"></div>
+        <div class="server-status" id="serverStatus" title="Management server">
+          <span class="dot"></span>
+          <span id="serverStatusText">Checking…</span>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- 1 Overview -->
+                <section class="panel active" id="panel-overview">
+          <div class="page-header">
+            <div>
+              <h2>Executive Overview</h2>
+              <p>Business KPIs from live Firebase data. Definitions and sample limits are shown explicitly — no fabricated history.</p>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <button class="btn btn-primary" id="refreshAnalyticsBtn" style="width:auto">Refresh analytics</button>
+              <span class="badge badge-phase">Phase 3</span>
+            </div>
+          </div>
+          <div class="kpi-grid" id="overviewKpis">
+            <div class="kpi"><div class="label">Sample users</div><div class="value" id="kpiUsers">—</div><div class="hint">Analytics sample</div></div>
+            <div class="kpi"><div class="label">DAU</div><div class="value" id="kpiDau">—</div><div class="hint">Last-active proxy</div></div>
+            <div class="kpi"><div class="label">WAU</div><div class="value" id="kpiWau">—</div><div class="hint">7-day window</div></div>
+            <div class="kpi"><div class="label">MAU</div><div class="value" id="kpiMau">—</div><div class="hint">30-day window</div></div>
+            <div class="kpi"><div class="label">Premium</div><div class="value" id="kpiPrem">—</div><div class="hint">In sample</div></div>
+            <div class="kpi"><div class="label">New (7d)</div><div class="value" id="kpiNew7">—</div><div class="hint">Registrations</div></div>
+            <div class="kpi"><div class="label">Server</div><div class="value" id="kpiServer">—</div><div class="hint">Management API</div></div>
+            <div class="kpi"><div class="label">Admin</div><div class="value" id="kpiAdmin">—</div><div class="hint">Authenticated</div></div>
+          </div>
+          <div class="card">
+            <h3>Registration trend (30 days)</h3>
+            <div id="regTrendChart" class="muted" style="min-height:80px">Load analytics to view.</div>
+          </div>
+          <div class="card">
+            <h3>Growth &amp; weakness signals</h3>
+            <div id="signalsList" class="muted">—</div>
+          </div>
+          <div class="card">
+            <h3>Methodology &amp; limits</h3>
+            <div id="overviewLive" class="muted" style="font-size:12px"></div>
+          </div>
+        </section>
+
+        <!-- 2 Users -->
+                <section class="panel" id="panel-users">
+          <div class="page-header">
+            <div>
+              <h2>Advanced User Management</h2>
+              <p>Search, filter, profiles, suspend, soft/hard delete — all via the management server.</p>
+            </div>
+            <span class="badge badge-phase">Phase 2</span>
+          </div>
+          <div class="toolbar">
+            <input type="search" id="userSearch" placeholder="Search UID, email, username…" />
+            <select id="userFilter">
+              <option value="all">All</option>
+              <option value="active">Active</option>
+              <option value="premium">Premium</option>
+              <option value="free">Free</option>
+              <option value="suspended">Suspended</option>
+              <option value="deleted">Soft-deleted</option>
+            </select>
+            <button class="btn btn-primary" id="userSearchBtn" style="width:auto">Search</button>
+            <button class="btn btn-ghost" id="userRefreshBtn" style="width:auto">Refresh</button>
+            <button class="btn btn-ghost" id="userCreateBtn" style="width:auto">+ Create user</button>
+          </div>
+          <div class="table-wrap">
+            <table class="users">
+              <thead>
+                <tr>
+                  <th>User</th>
+                  <th>Status</th>
+                  <th>Plan</th>
+                  <th>Created</th>
+                  <th>Last active</th>
+                </tr>
+              </thead>
+              <tbody id="usersTableBody">
+                <tr><td colspan="5" class="loading">Load users after sign-in…</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="toolbar" style="margin-top:12px">
+            <button class="btn btn-ghost" id="usersPrevBtn" style="width:auto" disabled>← Prev</button>
+            <button class="btn btn-ghost" id="usersNextBtn" style="width:auto" disabled>Next →</button>
+            <span class="muted" id="usersMeta" style="font-size:12px"></span>
+          </div>
+        </section>
+
+        <!-- 3 Performance -->
+                <section class="panel" id="panel-performance">
+          <div class="page-header">
+            <div>
+              <h2>User Performance Intelligence</h2>
+              <p>Engagement scoring, activity heatmaps, and high-performing user leaderboards. Scores measure product usage, not wellbeing.</p>
+            </div>
+            <span class="badge badge-phase">Phase 2</span>
+          </div>
+          <div class="toolbar">
+            <button class="btn btn-primary" id="loadLeaderboardBtn" style="width:auto">Load leaderboard</button>
+            <span class="muted" id="leaderboardMeta" style="font-size:12px"></span>
+          </div>
+          <div class="table-wrap">
+            <table class="users">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>User</th>
+                  <th>Score</th>
+                  <th>Class</th>
+                  <th>Journals</th>
+                  <th>Moods</th>
+                  <th>Active days</th>
+                  <th>Streak</th>
+                </tr>
+              </thead>
+              <tbody id="leaderboardBody">
+                <tr><td colspan="8" class="empty-state">Click “Load leaderboard” to compute from recent active users.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 4 Retention -->
+                <section class="panel" id="panel-retention">
+          <div class="page-header">
+            <div>
+              <h2>Retention &amp; Cohort Analytics</h2>
+              <p>Registration cohorts with Day 1 / 7 / 14 / 30 / 60 / 90 retention proxies. Mature horizons only.</p>
+            </div>
+            <span class="badge badge-phase">Phase 3</span>
+          </div>
+          <div class="toolbar">
+            <button class="btn btn-primary" id="loadRetentionBtn" style="width:auto">Load cohorts</button>
+          </div>
+          <div class="card">
+            <h3>Cohort table</h3>
+            <div class="table-wrap">
+              <table class="users" id="cohortTable">
+                <thead>
+                  <tr>
+                    <th>Cohort</th>
+                    <th>Size</th>
+                    <th>Day 1</th>
+                    <th>Day 7</th>
+                    <th>Day 14</th>
+                    <th>Day 30</th>
+                    <th>Day 60</th>
+                    <th>Day 90</th>
+                  </tr>
+                </thead>
+                <tbody id="cohortBody">
+                  <tr><td colspan="8" class="empty-state">Click Load cohorts</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="muted" id="cohortDef" style="font-size:12px;margin-top:10px"></p>
+          </div>
+          <div class="kpi-grid" id="churnKpis"></div>
+        </section>
+
+        <!-- 5 AI -->
+                <section class="panel" id="panel-ai">
+          <div class="page-header">
+            <div>
+              <h2>AI Insights Analytics</h2>
+              <p>Request volume, estimated spend, budget controls, and backend health. Costs are estimates unless provider token logs exist.</p>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-primary" id="loadAiBtn" style="width:auto">Refresh AI data</button>
+              <span class="badge badge-phase">Phase 4</span>
+            </div>
+          </div>
+          <div class="kpi-grid" id="aiKpis">
+            <div class="kpi"><div class="label">Total requests</div><div class="value" id="aiTotalReq">—</div></div>
+            <div class="kpi"><div class="label">Users with AI</div><div class="value" id="aiUsers">—</div></div>
+            <div class="kpi"><div class="label">Est. spend (USD)</div><div class="value" id="aiSpend">—</div></div>
+            <div class="kpi"><div class="label">Budget used</div><div class="value" id="aiBudgetPct">—</div></div>
+            <div class="kpi"><div class="label">Free limit</div><div class="value" id="aiFreeLimit">—</div></div>
+            <div class="kpi"><div class="label">Backend</div><div class="value" id="aiHealth" style="font-size:1rem">—</div></div>
+          </div>
+          <div class="card">
+            <h3>Budget alerts</h3>
+            <div id="aiAlerts" class="muted">—</div>
+          </div>
+          <div class="card">
+            <h3>AI budget configuration</h3>
+            <div class="grid-2" style="margin-bottom:12px">
+              <div class="field"><label>Monthly budget (USD)</label>
+                <input id="aiBudgetMonthly" type="number" min="0" step="1" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)" />
+              </div>
+              <div class="field"><label>Daily spend threshold (USD)</label>
+                <input id="aiBudgetDaily" type="number" min="0" step="0.1" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)" />
+              </div>
+              <div class="field"><label>Free-user insight limit</label>
+                <input id="aiFreeLimitInput" type="number" min="0" step="1" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)" />
+              </div>
+              <div class="field"><label>Premium daily limit</label>
+                <input id="aiPremDaily" type="number" min="0" step="1" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)" />
+              </div>
+              <div class="field"><label>AI Insights base URL</label>
+                <input id="aiBaseUrl" type="url" placeholder="https://…" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)" />
+              </div>
+              <div class="field"><label>Emergency restrict</label>
+                <select id="aiEmergency" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)">
+                  <option value="false">Off</option>
+                  <option value="true">On</option>
+                </select>
+              </div>
+            </div>
+            <div class="toolbar">
+              <button class="btn btn-primary" id="saveAiBudgetBtn" style="width:auto">Save budget config</button>
+              <button class="btn btn-ghost" id="testAiHealthBtn" style="width:auto">Test backend health</button>
+            </div>
+            <p class="muted" id="aiConfigMeta" style="font-size:12px;margin-top:8px"></p>
+          </div>
+          <div class="card">
+            <h3>Top AI users</h3>
+            <div class="table-wrap">
+              <table class="users">
+                <thead><tr><th>User</th><th>Premium</th><th>Requests</th></tr></thead>
+                <tbody id="aiTopUsers"><tr><td colspan="3" class="empty-state">Refresh AI data</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Cost methodology</h3>
+            <p class="muted" id="aiCostNote" style="font-size:12px">—</p>
+          </div>
+        </section>
+
+        <!-- 6 Features -->
+                <section class="panel" id="panel-features">
+          <div class="page-header">
+            <div>
+              <h2>Product Feature Analytics</h2>
+              <p>Adoption of journaling, moods, goals, AI, premium, and referrals.</p>
+            </div>
+            <span class="badge badge-phase">Phase 3</span>
+          </div>
+          <div class="toolbar">
+            <button class="btn btn-primary" id="loadFeaturesBtn" style="width:auto">Load feature adoption</button>
+          </div>
+          <div class="table-wrap">
+            <table class="users">
+              <thead><tr><th>Feature</th><th>Users</th><th>Adoption rate</th></tr></thead>
+              <tbody id="featuresBody"><tr><td colspan="3" class="empty-state">Load to compute</td></tr></tbody>
+            </table>
+          </div>
+          <p class="muted" id="featuresMeta" style="font-size:12px;margin-top:10px"></p>
+        </section>
+
+        <!-- 7 Acquisition -->
+                <section class="panel" id="panel-acquisition">
+          <div class="page-header">
+            <div>
+              <h2>User Acquisition &amp; Referrals</h2>
+              <p>Referral attribution, top referrers, activation and churn proxies.</p>
+            </div>
+            <span class="badge badge-phase">Phase 3</span>
+          </div>
+          <div class="toolbar">
+            <button class="btn btn-primary" id="loadAcquisitionBtn" style="width:auto">Load acquisition</button>
+          </div>
+          <div class="kpi-grid" id="acqKpis"></div>
+          <div class="card">
+            <h3>Top referrers</h3>
+            <div class="table-wrap">
+              <table class="users">
+                <thead><tr><th>Referrer UID</th><th>Referrals</th></tr></thead>
+                <tbody id="referrersBody"><tr><td colspan="2" class="empty-state">—</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+          <p class="muted" id="acqNote" style="font-size:12px"></p>
+        </section>
+
+        <!-- 8 Subscriptions -->
+                <section class="panel" id="panel-subscriptions">
+          <div class="page-header">
+            <div>
+              <h2>Subscriptions &amp; Premium</h2>
+              <p>Catalogue: promo $0.99 · monthly $2.49 · yearly $20 · lifetime $49.99. Manual grants via management server.</p>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-primary" id="loadSubsBtn" style="width:auto">Refresh</button>
+              <span class="badge badge-phase">Phase 5</span>
+            </div>
+          </div>
+          <div class="kpi-grid" id="subsKpis"></div>
+          <div class="toolbar">
+            <select id="subsFilter">
+              <option value="premium">Premium</option>
+              <option value="monthly">Monthly</option>
+              <option value="yearly">Yearly</option>
+              <option value="lifetime">Lifetime</option>
+              <option value="manual">Manual</option>
+              <option value="expired">Expired</option>
+              <option value="all">All (sample)</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table class="users">
+              <thead><tr><th>User</th><th>Plan</th><th>Status</th><th>Expiry</th><th>Provider</th></tr></thead>
+              <tbody id="subsBody"><tr><td colspan="5" class="empty-state">Refresh to load</td></tr></tbody>
+            </table>
+          </div>
+          <div class="card" style="margin-top:16px">
+            <h3>Manual plan action</h3>
+            <div class="toolbar">
+              <input id="subActionUid" placeholder="User UID" style="min-width:220px" />
+              <select id="subActionPlan">
+                <option value="monthly">Monthly $2.49</option>
+                <option value="yearly">Yearly $20</option>
+                <option value="lifetime">Lifetime $49.99</option>
+                <option value="promo_monthly">Promo $0.99</option>
+                <option value="manual">Manual (30d)</option>
+              </select>
+              <select id="subActionType">
+                <option value="grant">Grant</option>
+                <option value="extend">Extend +30d</option>
+                <option value="revoke">Revoke</option>
+              </select>
+              <input id="subActionReason" placeholder="Reason (required)" style="min-width:180px" />
+              <button class="btn btn-primary" id="subActionBtn" style="width:auto">Apply</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9 Payments -->
+                <section class="panel" id="panel-payments">
+          <div class="page-header">
+            <div>
+              <h2>Payments &amp; Financial Analytics</h2>
+              <p>Payment records, revenue by currency (USD/MWK kept separate), expenses, and net operating result.</p>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-primary" id="loadFinanceBtn" style="width:auto">Refresh finance</button>
+              <span class="badge badge-phase">Phase 5</span>
+            </div>
+          </div>
+          <div class="kpi-grid" id="financeKpis"></div>
+          <div class="card">
+            <h3>Recent payments</h3>
+            <div class="table-wrap">
+              <table class="users">
+                <thead><tr><th>Date</th><th>UID</th><th>Provider</th><th>Plan</th><th>Amount</th><th>Status</th></tr></thead>
+                <tbody id="paymentsBody"><tr><td colspan="6" class="empty-state">Refresh finance</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Record expense</h3>
+            <div class="toolbar">
+              <select id="expCategory">
+                <option value="ai">AI service</option>
+                <option value="hosting">Hosting</option>
+                <option value="domain">Domain</option>
+                <option value="email">Email</option>
+                <option value="payment_fees">Payment fees</option>
+                <option value="marketing">Marketing</option>
+                <option value="infrastructure">Infrastructure</option>
+                <option value="other">Other</option>
+              </select>
+              <input id="expAmount" type="number" step="0.01" min="0" placeholder="Amount" style="width:100px" />
+              <select id="expCurrency"><option>USD</option><option>MWK</option></select>
+              <input id="expDesc" placeholder="Description" style="min-width:160px" />
+              <button class="btn btn-primary" id="expAddBtn" style="width:auto">Add expense</button>
+            </div>
+            <div class="table-wrap" style="margin-top:12px">
+              <table class="users">
+                <thead><tr><th>Date</th><th>Category</th><th>Amount</th><th>Description</th></tr></thead>
+                <tbody id="expensesBody"><tr><td colspan="4" class="empty-state">—</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+          <p class="muted" id="financeNote" style="font-size:12px"></p>
+        </section>
+
+        <!-- 10 FCM -->
+                <section class="panel" id="panel-fcm">
+          <div class="page-header">
+            <div>
+              <h2>FCM Push Notification Centre</h2>
+              <p>Direct Firebase Admin SDK delivery — no Cloud Functions, no Firestore send queues.</p>
+            </div>
+            <span class="badge badge-phase">Phase 6</span>
+          </div>
+          <div class="card">
+            <h3>Compose</h3>
+            <div class="grid-2">
+              <div class="field"><label>Title</label><input id="fcmTitle" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)" /></div>
+              <div class="field"><label>Audience</label>
+                <select id="fcmAudience" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)">
+                  <option value="all">All with tokens</option>
+                  <option value="premium">Premium</option>
+                  <option value="free">Free</option>
+                  <option value="active">Recently active</option>
+                  <option value="inactive">Inactive</option>
+                  <option value="selected">Selected UIDs</option>
+                </select>
+              </div>
+            </div>
+            <div class="field" style="margin-top:10px"><label>Body</label>
+              <textarea id="fcmBody" rows="3" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)"></textarea>
+            </div>
+            <div class="field" style="margin-top:10px"><label>Selected UIDs (comma-separated)</label>
+              <input id="fcmUids" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)" />
+            </div>
+            <div class="field" style="margin-top:10px"><label>Click URL (optional)</label>
+              <input id="fcmClick" placeholder="https://myjournalplus.com/home.html" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)" />
+            </div>
+            <div class="toolbar" style="margin-top:12px">
+              <button class="btn btn-ghost" id="fcmEstimateBtn" style="width:auto">Estimate audience</button>
+              <button class="btn btn-ghost" id="fcmDryBtn" style="width:auto">Dry run</button>
+              <button class="btn btn-primary" id="fcmSendBtn" style="width:auto">Send FCM</button>
+              <span class="muted" id="fcmStatus" style="font-size:12px"></span>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Campaign history</h3>
+            <button class="btn btn-ghost" id="fcmHistoryBtn" style="width:auto;margin-bottom:10px">Refresh history</button>
+            <div class="table-wrap">
+              <table class="users">
+                <thead><tr><th>When</th><th>Title</th><th>Status</th><th>Success</th><th>Fail</th><th>Invalid</th></tr></thead>
+                <tbody id="fcmHistoryBody"><tr><td colspan="6" class="empty-state">—</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 11 Email -->
+                <section class="panel" id="panel-email">
+          <div class="page-header">
+            <div>
+              <h2>Email Communication Centre</h2>
+              <p>Server-side Resend / SendGrid adapter. Requires EMAIL_API_KEY in management server env.</p>
+            </div>
+            <span class="badge badge-phase">Phase 6</span>
+          </div>
+          <div class="card">
+            <h3>Compose</h3>
+            <div class="grid-2">
+              <div class="field"><label>Subject</label><input id="emailSubject" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)" /></div>
+              <div class="field"><label>Template</label>
+                <select id="emailTemplate" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)">
+                  <option value="">Custom</option>
+                  <option value="welcome">Welcome</option>
+                  <option value="announcement">Announcement</option>
+                  <option value="premium">Premium</option>
+                  <option value="expiry_reminder">Expiry reminder</option>
+                  <option value="security">Security</option>
+                  <option value="reengagement">Re-engagement</option>
+                </select>
+              </div>
+            </div>
+            <div class="field" style="margin-top:10px"><label>HTML body</label>
+              <textarea id="emailHtml" rows="4" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)"></textarea>
+            </div>
+            <div class="toolbar" style="margin-top:12px">
+              <input id="emailTestTo" placeholder="Test email address" style="min-width:200px" />
+              <button class="btn btn-ghost" id="emailTestBtn" style="width:auto">Send test</button>
+              <select id="emailAudience">
+                <option value="premium">Premium</option>
+                <option value="free">Free</option>
+                <option value="all">All (sampled)</option>
+                <option value="selected">Selected UIDs</option>
+              </select>
+              <input id="emailUids" placeholder="UIDs if selected" style="min-width:160px" />
+              <button class="btn btn-primary" id="emailSendBtn" style="width:auto">Send campaign</button>
+            </div>
+            <p class="muted" id="emailStatus" style="font-size:12px;margin-top:8px"></p>
+          </div>
+        </section>
+
+        <!-- 12 Messages -->
+                <section class="panel" id="panel-messages">
+          <div class="page-header">
+            <div>
+              <h2>In-App Messaging Centre</h2>
+              <p>Writes to users/{uid}/messages via Admin SDK. Does not delete historical messages.</p>
+            </div>
+            <span class="badge badge-phase">Phase 6</span>
+          </div>
+          <div class="card">
+            <div class="field"><label>Title</label><input id="msgTitle" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)" /></div>
+            <div class="field" style="margin-top:10px"><label>Message</label>
+              <textarea id="msgBody" rows="3" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)"></textarea>
+            </div>
+            <div class="toolbar" style="margin-top:12px">
+              <select id="msgAudience">
+                <option value="selected">Selected UIDs</option>
+                <option value="premium">Premium</option>
+                <option value="free">Free</option>
+                <option value="all">All (sampled)</option>
+              </select>
+              <input id="msgUids" placeholder="UIDs (required for selected)" style="min-width:200px" />
+              <button class="btn btn-primary" id="msgSendBtn" style="width:auto">Send in-app</button>
+              <span class="muted" id="msgStatus" style="font-size:12px"></span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 13 Health -->
+                <section class="panel" id="panel-health">
+          <div class="page-header">
+            <div>
+              <h2>System Health &amp; Monitoring</h2>
+              <p>Management server, Firestore, AI backend, email configuration, recent campaign failures.</p>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-primary" id="loadSystemHealthBtn" style="width:auto">Refresh health</button>
+              <span class="badge badge-phase">Phase 7</span>
+            </div>
+          </div>
+          <div class="kpi-grid" id="systemHealthKpis"></div>
+          <div class="card">
+            <h3>Alerts</h3>
+            <div id="systemAlerts" class="muted">—</div>
+          </div>
+          <div class="card">
+            <h3>Raw checks</h3>
+            <div id="healthDetail" class="muted">—</div>
+          </div>
+        </section>
+
+        <!-- 14 Settings -->
+                <section class="panel" id="panel-settings">
+          <div class="page-header">
+            <div>
+              <h2>Settings, Audit &amp; Exports</h2>
+              <p>Administrator identity, append-only audit trail, data exports, at-risk users, recommendations.</p>
+            </div>
+            <span class="badge badge-phase">Phase 7</span>
+          </div>
+          <div class="card">
+            <h3>Your identity</h3>
+            <div id="settingsMe" class="muted">—</div>
+          </div>
+          <div class="card">
+            <h3>Exports</h3>
+            <div class="toolbar">
+              <select id="exportType">
+                <option value="users">Users</option>
+                <option value="payments">Payments</option>
+                <option value="audit">Audit logs</option>
+                <option value="executive">Executive summary</option>
+              </select>
+              <select id="exportFormat">
+                <option value="csv">CSV</option>
+                <option value="json">JSON</option>
+                <option value="txt">Text/PDF-ready</option>
+              </select>
+              <button class="btn btn-primary" id="exportBtn" style="width:auto">Download</button>
+            </div>
+            <p class="muted" style="font-size:12px;margin-top:8px">Exports are generated server-side from live data. Private journal text is never included.</p>
+          </div>
+          <div class="card">
+            <h3>At-risk users</h3>
+            <button class="btn btn-ghost" id="loadAtRiskBtn" style="width:auto;margin-bottom:10px">Detect at-risk</button>
+            <div class="table-wrap">
+              <table class="users">
+                <thead><tr><th>User</th><th>Days quiet</th><th>Premium</th><th>Reasons</th></tr></thead>
+                <tbody id="atRiskBody"><tr><td colspan="4" class="empty-state">—</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Growth recommendations</h3>
+            <button class="btn btn-ghost" id="loadRecsBtn" style="width:auto;margin-bottom:10px">Load recommendations</button>
+            <div id="recsList" class="muted">—</div>
+          </div>
+          <div class="card">
+            <h3>Audit log</h3>
+            <button class="btn btn-ghost" id="loadAuditBtn" style="width:auto;margin-bottom:10px">Refresh audit</button>
+            <div class="table-wrap">
+              <table class="users">
+                <thead><tr><th>When</th><th>Action</th><th>Admin</th><th>Target</th><th>Reason</th></tr></thead>
+                <tbody id="auditBody"><tr><td colspan="5" class="empty-state">—</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  
+  <!-- User profile modal -->
+  <div class="modal-backdrop hidden" id="userModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modalTitle">User</h3>
+        <button class="btn btn-ghost" id="modalCloseBtn" style="width:auto">Close</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-tabs" id="modalTabs">
+          <button class="modal-tab active" data-tab="overview">Overview</button>
+          <button class="modal-tab" data-tab="activity">Activity</button>
+          <button class="modal-tab" data-tab="heatmap">Heatmap</button>
+          <button class="modal-tab" data-tab="engagement">Engagement</button>
+          <button class="modal-tab" data-tab="history">Admin history</button>
+        </div>
+        <div id="modalContent">Loading…</div>
+        <div class="modal-actions" id="modalActions"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <!-- Firebase client (compatible with existing project) -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-auth-compat.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/admin-app.js"></script>
+</body>
+</html>
