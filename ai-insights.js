@@ -336,46 +336,33 @@ function buildConversationContext() {
   conversationContext = context;
 }
 
-async function ensurePremiumAccessOrRedirect() /* now: premium OR free allowance */ {
+async function ensurePremiumAccessOrRedirect() /* free users always reach the API; server enforces 3 */ {
   return new Promise((resolve) => {
+    if (!auth) {
+      console.warn('Auth not initialized for premium check');
+      resolve(true); // still allow — server will auth
+      return;
+    }
     auth.onAuthStateChanged(async (user) => {
       if (!user) {
-        showSimpleDialog('AI Insights is a Premium feature. Please sign in and upgrade to access it.', {
+        showSimpleDialog('Please sign in to use AI Insights.', {
           buttons: [
-            {
-              text: 'Sign in',
-              class: 'btn primary',
-              onClick: () => {
-                window.location.href = 'login.html';
-              },
-            },
-            {
-              text: 'Back',
-              class: 'btn',
-              onClick: () => {
-                window.location.href = 'home.html';
-              },
-            },
+            { text: 'Sign in', class: 'btn primary', onClick: () => { window.location.href = 'login.html'; } },
+            { text: 'Home', class: 'btn', onClick: () => { window.location.href = 'home.html'; } },
           ],
         });
         return resolve(false);
       }
       try {
-        const doc = await db
-          .collection('users')
-          .doc(user.uid)
-          .get()
-          .catch(() => null);
+        const doc = await db.collection('users').doc(user.uid).get().catch(() => null);
         const data = doc && doc.exists ? doc.data() : {};
-        // Free users may use AI up to FREE_AI_ALLOWANCE (default 3) — enforced by the API.
-        // Do not block free users on the client; only soft-warn when local counters show exhausted.
         const isPremium = !!(data && (data.isPremium || data.premium));
         let premiumActive = isPremium;
         if (typeof window.MJEntitlement === 'object' && window.MJEntitlement.evaluateEntitlement) {
           const ev = window.MJEntitlement.evaluateEntitlement(data || {});
           premiumActive = !!ev.entitled;
         }
-        const freeUsed = Number(data.aiFreeUsed || data.aiFreeUsageCount || data.aiRequestCount || 0) || 0;
+        const freeUsed = Number(data.aiFreeUsed || data.aiFreeUsageCount || 0) || 0;
         const freeLimit = 3;
         window.__mjAiAccess = {
           premium: premiumActive,
@@ -383,29 +370,31 @@ async function ensurePremiumAccessOrRedirect() /* now: premium OR free allowance
           freeLimit: freeLimit,
           freeRemaining: premiumActive ? null : Math.max(0, freeLimit - freeUsed),
         };
-        if (!premiumActive && freeUsed >= freeLimit) {
-          showSimpleDialog('You have used all ' + freeLimit + ' free AI insights. Upgrade to Premium for unlimited access.', {
-            buttons: [
-              { text: 'Upgrade', class: 'btn primary', onClick: () => { window.location.href = 'payment.html'; } },
-              { text: 'Back', class: 'btn', onClick: () => { window.location.href = 'home.html'; } },
-            ],
-          });
-          return resolve(false);
+        // CRITICAL: Do NOT block free users here.
+        // The AI backend is the only authority for free_allowance_exhausted.
+        // Local counters can be stale or include non-AI activity.
+        if (!premiumActive && freeUsed > 0) {
+          console.info('[MyJournal+ AI] Free tier — used ~' + freeUsed + '/' + freeLimit + ' (server will enforce)');
         }
         resolve(true);
       } catch (e) {
-        console.error('premium check error', e);
-        resolve(false);
+        console.error('access check error', e);
+        resolve(true); // fail open to server
       }
     });
   });
 }
 
-/**
- * Core request to the secure backend.
- * Returns the AI text on success.
- * Throws a clear Error with diagnostic hints on failure.
- */
+
+function showUpgradeOnFreeExhausted(msg) {
+  showSimpleDialog(msg || 'You have used all 3 free AI insights. Upgrade to Premium for unlimited access.', {
+    buttons: [
+      { text: 'Upgrade', class: 'btn primary', onClick: () => { window.location.href = 'payment.html'; } },
+      { text: 'OK', class: 'btn', onClick: () => {} },
+    ],
+  });
+}
+
 async function requestAI(prompt, maxTokens = 800) {
   if (!auth.currentUser) {
     throw new Error('Your session has expired. Sign in again and retry.');
@@ -481,6 +470,11 @@ async function requestAI(prompt, maxTokens = 800) {
       elapsedMs: Date.now() - startedAt,
     });
 
+    if (code === 'free_allowance_exhausted' || code === 'free_limit_reached') {
+      const m = mapAiErrorMessage(code, message);
+      showUpgradeOnFreeExhausted(m);
+      throw new Error(m);
+    }
     throw new Error(mapAiErrorMessage(code, message));
   }
 
@@ -836,13 +830,14 @@ document.querySelectorAll('.faq-item').forEach((item) => {
 (async function initPage() {
   const allowed = await ensurePremiumAccessOrRedirect();
   if (!allowed) {
+    // Only blocked when not signed in — free users always load the page and hit the API.
     if (aiContainer) {
       aiContainer.innerHTML = `<div class="ai-premium-gate" style="padding:28px;max-width:520px;margin:40px auto;text-align:center">
-        <div style="font-size:2.5rem;margin-bottom:12px">✨</div>
-        <h2 style="margin:0 0 8px">Free AI limit reached</h2>
-        <p style="color:var(--muted,rgba(255,255,255,.6));line-height:1.6">You have used your 3 free AI insights. Upgrade to Premium for unlimited journaling analysis and personalized prompts.</p>
+        <div style="font-size:2.5rem;margin-bottom:12px">🔐</div>
+        <h2 style="margin:0 0 8px">Sign in required</h2>
+        <p style="color:var(--muted,rgba(255,255,255,.6));line-height:1.6">Sign in to use AI Insights. Free accounts include 3 insights; Premium is unlimited.</p>
         <p style="margin-top:18px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
-          <a href="payment.html" class="btn primary" style="text-decoration:none;padding:10px 18px;border-radius:12px;background:linear-gradient(90deg,#7b6cff,#4dd3ff);color:#041025;font-weight:700">Upgrade</a>
+          <a href="login.html" class="btn primary" style="text-decoration:none;padding:10px 18px;border-radius:12px;background:linear-gradient(90deg,#7b6cff,#4dd3ff);color:#041025;font-weight:700">Sign in</a>
           <a href="home.html" class="btn" style="text-decoration:none;padding:10px 18px;border-radius:12px;background:rgba(255,255,255,.08);color:#fff">Back</a>
         </p>
       </div>`;
