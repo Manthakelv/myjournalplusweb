@@ -113,7 +113,6 @@
     if (id === "fcm") fcmHistory();
     if (id === "health") loadSystemHealth();
     if (id === "settings") { refreshMe(); loadAudit(); }
-    if (id === "controls") loadSiteControls();
     if (id === "retention") { /* wait for button */ }
     if (id === "features") { /* wait for button */ }
     if (id === "acquisition") { /* wait for button */ }
@@ -380,7 +379,7 @@
       }
     });
 
-  async async function openUser(uid) {
+  async function openUser(uid) {
     selectedUid = uid;
     selectedDetail = null;
     modalTab = "overview";
@@ -391,12 +390,6 @@
     try {
       const body = await api("/api/admin/users/" + encodeURIComponent(uid));
       selectedDetail = body.data;
-      try {
-        const audit = await api("/api/admin/users/" + encodeURIComponent(uid) + "/audit?limit=40");
-        selectedDetail.adminHistory = audit.data || [];
-      } catch (e) {
-        selectedDetail.adminHistory = [];
-      }
       renderModal();
     } catch (err) {
       $("#modalContent").innerHTML = "<div class=\"empty-state\">" + esc(err.message) + "</div>";
@@ -475,7 +468,6 @@
         field("Subscription status", p.subscriptionStatus) +
         field("Expiry", fmtDate(p.premiumExpiryDate)) +
         field("Created", fmtDate(p.createdAt)) +
-        field("Last active", fmtDate(p.lastActiveAt || p.lastLoginAt)) +
         field("Last login", fmtDate(p.lastLoginAt)) +
         field("Last active", fmtDate(p.lastActiveAt)) +
         field("Auth disabled", d.auth && d.auth.disabled ? "Yes" : "No") +
@@ -487,33 +479,7 @@
           esc(p.suspensionReason) +
           "</p></div>";
       }
-    } else 
-      // Admin history for this user
-      const hist = selectedDetail.adminHistory || [];
-      html +=
-        '<div class="card" style="margin-top:12px"><h3 style="margin:0 0 8px;font-size:14px">Admin history</h3>' +
-        (hist.length
-          ? '<div class="table-wrap"><table class="users"><thead><tr><th>When</th><th>Action</th><th>Admin</th><th>Reason</th></tr></thead><tbody>' +
-            hist
-              .map(function (h) {
-                return (
-                  "<tr><td class=\"muted\">" +
-                  esc(fmtDate(h.createdAt)) +
-                  "</td><td>" +
-                  esc(h.action) +
-                  "</td><td class=\"muted\">" +
-                  esc(h.adminEmail || h.adminUid || "—") +
-                  "</td><td class=\"muted\">" +
-                  esc(h.reason || "—") +
-                  "</td></tr>"
-                );
-              })
-              .join("") +
-            "</tbody></table></div>"
-          : '<p class="muted" style="font-size:12px">No admin actions recorded for this user yet.</p>') +
-        "</div>";
-
-if (modalTab === "activity") {
+    } else if (modalTab === "activity") {
       const a = d.activity || {};
       html =
         "<div class=\"kpi-grid\">" +
@@ -1509,7 +1475,6 @@ if (modalTab === "activity") {
             template: $("#emailTemplate").value || null,
             audience: $("#emailAudience").value,
             uids: parseUids($("#emailUids").value),
-            emails: parseUids($("#emailDirectList") ? $("#emailDirectList").value : ""),
           }),
         });
         const d = body.data || {};
@@ -1725,119 +1690,6 @@ if (modalTab === "activity") {
         toast(err.message || "Export failed");
       }
     });
-
-
-
-  // ---------- Site controls (feature flags) ----------
-  async function loadSiteControls() {
-    try {
-      const body = await api("/api/admin/features");
-      const f = body.data || {};
-      const keys = [
-        "signup",
-        "login",
-        "journals",
-        "mood",
-        "ai",
-        "payments",
-        "referrals",
-        "export",
-        "themes",
-        "maintenance",
-        "homePopupEnabled",
-        "discountPopupEnabled",
-        "settingsBannerEnabled",
-      ];
-      keys.forEach(function (k) {
-        const el = document.getElementById("feat_" + k);
-        if (el) el.checked = !!f[k];
-      });
-      const texts = [
-        "maintenanceMessage",
-        "homePopupTitle",
-        "homePopupBody",
-        "discountPopupTitle",
-        "discountPopupBody",
-        "discountCode",
-        "settingsBannerText",
-      ];
-      texts.forEach(function (k) {
-        const el = document.getElementById("feat_" + k);
-        if (el) el.value = f[k] || "";
-      });
-      const slots = await api("/api/admin/features/slots");
-      if ($("#slotHome")) $("#slotHome").value = (slots.data && slots.data.home) || "";
-      if ($("#slotSettings")) $("#slotSettings").value = (slots.data && slots.data.settings) || "";
-    } catch (err) {
-      toast(err.message || "Failed to load features");
-    }
-  }
-
-  if ($("#saveFeaturesBtn"))
-    $("#saveFeaturesBtn").addEventListener("click", async function () {
-      const payload = {};
-      [
-        "signup",
-        "login",
-        "journals",
-        "mood",
-        "ai",
-        "payments",
-        "referrals",
-        "export",
-        "themes",
-        "maintenance",
-        "homePopupEnabled",
-        "discountPopupEnabled",
-        "settingsBannerEnabled",
-      ].forEach(function (k) {
-        const el = document.getElementById("feat_" + k);
-        if (el) payload[k] = !!el.checked;
-      });
-      [
-        "maintenanceMessage",
-        "homePopupTitle",
-        "homePopupBody",
-        "discountPopupTitle",
-        "discountPopupBody",
-        "discountCode",
-        "settingsBannerText",
-      ].forEach(function (k) {
-        const el = document.getElementById("feat_" + k);
-        if (el) payload[k] = el.value;
-      });
-      try {
-        await api("/api/admin/features", { method: "PATCH", body: JSON.stringify(payload) });
-        toast("Features saved — applies to all clients reading config/features");
-      } catch (err) {
-        toast(err.message);
-      }
-    });
-
-  if ($("#saveSlotsBtn"))
-    $("#saveSlotsBtn").addEventListener("click", async function () {
-      try {
-        await api("/api/admin/features/slots", {
-          method: "PATCH",
-          body: JSON.stringify({
-            home: $("#slotHome") ? $("#slotHome").value : "",
-            settings: $("#slotSettings") ? $("#slotSettings").value : "",
-          }),
-        });
-        toast("Slots saved");
-      } catch (err) {
-        toast(err.message);
-      }
-    });
-
-  async function loadUserAudit(uid) {
-    try {
-      const body = await api("/api/admin/users/" + encodeURIComponent(uid) + "/audit?limit=40");
-      return body.data || [];
-    } catch (e) {
-      return [];
-    }
-  }
 
   setInterval(refreshServerStatus, 60000);
 })();
