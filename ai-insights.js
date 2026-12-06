@@ -372,8 +372,8 @@ async function ensurePremiumAccessOrRedirect() /* free users always reach the AP
       if (!user) {
         showSimpleDialog('Please sign in to use AI Insights.', {
           buttons: [
-            { text: 'Sign in', class: 'btn primary', onClick: () => { window.location.href = 'login.html'; } },
-            { text: 'Home', class: 'btn', onClick: () => { window.location.href = 'home.html'; } },
+            { text: 'Sign in', class: 'btn primary', onClick: () => { window.location.href = 'login'; } },
+            { text: 'Home', class: 'btn', onClick: () => { window.location.href = 'home'; } },
           ],
         });
         return resolve(false);
@@ -414,7 +414,7 @@ async function ensurePremiumAccessOrRedirect() /* free users always reach the AP
 function showUpgradeOnFreeExhausted(msg) {
   showSimpleDialog(msg || 'You have used all 3 free AI insights. Upgrade to Premium for expanded daily access.', {
     buttons: [
-      { text: 'Upgrade', class: 'btn primary', onClick: () => { window.location.href = 'payment.html'; } },
+      { text: 'Upgrade', class: 'btn primary', onClick: () => { window.location.href = 'payment'; } },
       { text: 'OK', class: 'btn', onClick: () => {} },
     ],
   });
@@ -862,8 +862,8 @@ document.querySelectorAll('.faq-item').forEach((item) => {
         <h2 style="margin:0 0 8px">Sign in required</h2>
         <p style="color:var(--muted,rgba(255,255,255,.6));line-height:1.6">Sign in to use AI Insights. Free accounts include ${AI_FREE_LIMIT} requests; Premium has a daily request allowance.</p>
         <p style="margin-top:18px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
-          <a href="login.html" class="btn primary" style="text-decoration:none;padding:10px 18px;border-radius:12px;background:linear-gradient(90deg,#7b6cff,#4dd3ff);color:#041025;font-weight:700">Sign in</a>
-          <a href="home.html" class="btn" style="text-decoration:none;padding:10px 18px;border-radius:12px;background:rgba(255,255,255,.08);color:#fff">Back</a>
+          <a href="login" class="btn primary" style="text-decoration:none;padding:10px 18px;border-radius:12px;background:linear-gradient(90deg,#7b6cff,#4dd3ff);color:#041025;font-weight:700">Sign in</a>
+          <a href="home" class="btn" style="text-decoration:none;padding:10px 18px;border-radius:12px;background:rgba(255,255,255,.08);color:#fff">Back</a>
         </p>
       </div>`;
     }
