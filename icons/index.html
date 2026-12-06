@@ -45,6 +45,7 @@
         <div class="nav-section">Product &amp; AI</div>
         <button class="nav-item" data-panel="ai"><span class="icon">🤖</span> AI Insights Analytics</button>
         <button class="nav-item" data-panel="features"><span class="icon">🧩</span> Feature Analytics</button>
+        <button class="nav-item" data-panel="feature-control"><span class="icon">🎛️</span> Feature Control</button>
         <button class="nav-item" data-panel="acquisition"><span class="icon">🔗</span> Acquisition &amp; Referrals</button>
 
         <div class="nav-section">Revenue</div>
@@ -304,7 +305,71 @@
         </section>
 
         <!-- 6 Features -->
-                <section class="panel" id="panel-features">
+                        <section class="panel" id="panel-feature-control">
+          <div class="page-header">
+            <div>
+              <h2>Feature Control &amp; Site Messages</h2>
+              <p>Turn features on/off for all users. Maintenance, home popups, discount banners. Stored in <code>config/features</code>.</p>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-primary" id="loadFeatureFlagsBtn" style="width:auto">Load</button>
+              <button class="btn btn-primary" id="saveFeatureFlagsBtn" style="width:auto">Save</button>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Feature switches</h3>
+            <div class="grid-2" id="featureToggles">
+              <label class="field"><input type="checkbox" id="ff_signup" /> Signup</label>
+              <label class="field"><input type="checkbox" id="ff_login" /> Login</label>
+              <label class="field"><input type="checkbox" id="ff_journals" /> Journals</label>
+              <label class="field"><input type="checkbox" id="ff_mood" /> Mood</label>
+              <label class="field"><input type="checkbox" id="ff_ai" /> AI Insights</label>
+              <label class="field"><input type="checkbox" id="ff_payments" /> Payments</label>
+              <label class="field"><input type="checkbox" id="ff_referrals" /> Referrals</label>
+              <label class="field"><input type="checkbox" id="ff_export" /> Export</label>
+              <label class="field"><input type="checkbox" id="ff_themes" /> Themes</label>
+              <label class="field"><input type="checkbox" id="ff_maintenance" /> Maintenance mode</label>
+            </div>
+            <div class="field" style="margin-top:12px"><label>Maintenance message</label>
+              <textarea id="ff_maintenanceMessage" rows="2" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)"></textarea>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Home popup</h3>
+            <label class="field"><input type="checkbox" id="ff_homePopupEnabled" /> Enable home popup</label>
+            <div class="grid-2" style="margin-top:8px">
+              <div class="field"><label>Title</label><input id="ff_homePopupTitle" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)" /></div>
+              <div class="field"><label>CTA label</label><input id="ff_homePopupCtaLabel" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)" /></div>
+            </div>
+            <div class="field" style="margin-top:8px"><label>Body</label>
+              <textarea id="ff_homePopupBody" rows="2" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)"></textarea>
+            </div>
+            <div class="field" style="margin-top:8px"><label>CTA URL</label>
+              <input id="ff_homePopupCtaUrl" placeholder="https://myjournalplus.com/payment.html" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)" />
+            </div>
+          </div>
+          <div class="card">
+            <h3>Discount popup</h3>
+            <label class="field"><input type="checkbox" id="ff_discountPopupEnabled" /> Enable discount popup</label>
+            <div class="grid-2" style="margin-top:8px">
+              <div class="field"><label>Title</label><input id="ff_discountPopupTitle" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)" /></div>
+              <div class="field"><label>Code</label><input id="ff_discountCode" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)" /></div>
+            </div>
+            <div class="field" style="margin-top:8px"><label>Body</label>
+              <textarea id="ff_discountPopupBody" rows="2" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)"></textarea>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Settings banner</h3>
+            <label class="field"><input type="checkbox" id="ff_settingsBannerEnabled" /> Enable settings banner</label>
+            <div class="field" style="margin-top:8px"><label>Banner text</label>
+              <input id="ff_settingsBannerText" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)" />
+            </div>
+          </div>
+          <p class="muted" id="ffMeta" style="font-size:12px"></p>
+        </section>
+
+        <section class="panel" id="panel-features">
           <div class="page-header">
             <div>
               <h2>Product Feature Analytics</h2>
