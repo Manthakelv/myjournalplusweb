@@ -4,7 +4,7 @@
 // Signed-in users load the backend URL and free allowance from the management API.
 // The constants below are fallbacks for management API outages and local development.
 
-const DEFAULT_BACKEND_URL = 'https://myjournalpluswebai.vercel.app/api/ai-insights';
+const DEFAULT_BACKEND_URL = 
 const DEFAULT_MANAGEMENT_API_URL = 'https://myjournalplus-management.vercel.app';
 
 let BACKEND_AI_INSIGHTS_URL =
