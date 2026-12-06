@@ -30,32 +30,50 @@ window.MJ_MANAGEMENT_API_BASE_URL = window.MJ_MANAGEMENT_API_BASE_URL || "https:
 // ===========================
 (function applyStoredThemeEarly() {
   try {
-    const keys = Object.keys(localStorage).filter(k => k.startsWith('mj_theme_'));
-    let theme = 'default', bgStyle = 'gradient';
-    // Prefer last-used global snapshot
-    const global = localStorage.getItem('mj_theme_active');
-    if (global) {
-      const p = JSON.parse(global);
-      theme = p.theme || theme;
-      bgStyle = p.bgStyle || bgStyle;
-    } else if (keys.length) {
-      const p = JSON.parse(localStorage.getItem(keys[0]) || '{}');
-      theme = p.theme || theme;
-      bgStyle = p.bgStyle || bgStyle;
+    const storedAuth = localStorage.getItem('firebase:authUser:' + firebaseConfig.apiKey + ':[DEFAULT]');
+    const uid = auth.currentUser && auth.currentUser.uid || (storedAuth && JSON.parse(storedAuth).uid);
+    const lastUid = localStorage.getItem('mj_last_user_uid');
+    let cached = uid && localStorage.getItem('mj_theme_' + uid);
+    if (!cached && uid && (!lastUid || lastUid === uid)) {
+      cached = localStorage.getItem('mj_theme_legacy') || localStorage.getItem('mj_theme_active');
     }
-    const body = document.body;
-    if (!body) return;
-    ['theme-midnight','theme-sunset','theme-forest','theme-rose','theme-ocean','theme-aurora','theme-ember','theme-lavender','theme-slate','bg-style-gradient','bg-style-mesh','bg-style-solid','bg-style-waves','bg-style-noir'].forEach(c => body.classList.remove(c));
-    if (theme && theme !== 'default') body.classList.add('theme-' + theme);
-    body.classList.add('bg-style-' + (bgStyle || 'gradient'));
+    const p = JSON.parse(cached || '{}');
+    applyThemeAndBg(p.theme || 'default', p.bgStyle || 'gradient');
   } catch (e) {}
 })();
 
-function cachePremiumFlag(isPrem) {
-  try { localStorage.setItem('mj_is_premium', isPrem ? '1' : '0'); } catch (e) {}
+function cacheUserTheme(uid, theme, bgStyle) {
+  const preferences = { theme: theme || 'default', bgStyle: bgStyle || 'gradient' };
+  try {
+    if (uid) {
+      localStorage.setItem('mj_theme_' + uid, JSON.stringify(preferences));
+      localStorage.setItem('mj_last_user_uid', uid);
+    }
+    localStorage.setItem('mj_theme_active', JSON.stringify(preferences));
+  } catch (e) {}
+  return preferences;
 }
-function readCachedPremium() {
-  try { return localStorage.getItem('mj_is_premium') === '1'; } catch (e) { return false; }
+
+function getCachedAuthUid() {
+  try {
+    const stored = localStorage.getItem('firebase:authUser:' + firebaseConfig.apiKey + ':[DEFAULT]');
+    return stored ? JSON.parse(stored).uid || null : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function cachePremiumFlag(isPrem, uid = currentUser && currentUser.uid) {
+  try {
+    if (uid) {
+      localStorage.setItem('mj_is_premium_' + uid, isPrem ? '1' : '0');
+      localStorage.setItem('mj_last_user_uid', uid);
+      document.documentElement.dataset.mjPremium = isPrem ? '1' : '0';
+    }
+  } catch (e) {}
+}
+function readCachedPremium(uid = currentUser && currentUser.uid) {
+  try { return !!uid && localStorage.getItem('mj_is_premium_' + uid) === '1'; } catch (e) { return false; }
 }
 
 function getSubscriptionConfig() {
@@ -156,8 +174,8 @@ let userProfile = null;
 function watchUserDoc(uid) {
   if (userDocUnsub) userDocUnsub();
   userDocUnsub = null;
+  userProfile = null;
   if (!uid) {
-    userProfile = null;
     return;
   }
   const ref = db.collection('users').doc(uid);
@@ -170,22 +188,22 @@ function watchUserDoc(uid) {
     }
     if (data && data.isPremium) {
       closePremiumModal();
-      cachePremiumFlag(true);
+      cachePremiumFlag(true, uid);
       if (!window.__mj_premium_toast_shown) {
         window.__mj_premium_toast_shown = true;
         toast('✓ Premium unlocked!');
       }
     } else {
-      cachePremiumFlag(false);
+      cachePremiumFlag(false, uid);
     }
     updatePremiumBrand();
     if (window.adManager && typeof window.adManager.refresh === 'function') {
       window.adManager.refresh(userProfile);
     }
-    // Apply theme if present
-    if (data.appTheme || data.bgStyle) {
-      applyThemeAndBg(data.appTheme || 'default', data.bgStyle || 'gradient');
-    }
+    const theme = data.appTheme || 'default';
+    const bgStyle = data.bgStyle || 'gradient';
+    cacheUserTheme(uid, theme, bgStyle);
+    applyThemeAndBg(theme, bgStyle);
   }, err => { console.error('watch user doc error', err); });
 }
 
@@ -603,7 +621,9 @@ function generateReferralCode() {
 // PREMIUM BRANDING
 // ===========================
 function updatePremiumBrand() {
-  const isPrem = !!(userProfile && userProfile.isPremium);
+  const isPrem = userProfile && typeof userProfile.isPremium === 'boolean'
+    ? userProfile.isPremium
+    : readCachedPremium(currentUser && currentUser.uid);
   document.querySelectorAll('.logo-title').forEach(el => {
     if (isPrem) {
       el.classList.add('premium-brand');
@@ -662,21 +682,68 @@ async function recordDeviceAndLocation(uid) {
   try {
     const deviceId = getDeviceFingerprint();
     const label = getDeviceLabel();
-    let location = { lat: null, lng: null, accuracy: null, city: null, country: null };
-    try {
-      if (navigator.geolocation) {
-        const pos = await new Promise((resolve, reject) => {
-          navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 });
-        });
-        location.lat = pos.coords.latitude;
-        location.lng = pos.coords.longitude;
-        location.accuracy = pos.coords.accuracy;
+    const userRef = db.collection('users').doc(uid);
+    const snap = await userRef.get();
+    const devices = (snap.exists && snap.data().devices) || [];
+    const existingIndex = devices.findIndex(d => d.deviceId === deviceId);
+    const existing = existingIndex >= 0 ? devices[existingIndex] : null;
+    const locationKey = 'mj_location_' + uid + '_' + deviceId;
+    let localCapture = null;
+    try { localCapture = JSON.parse(localStorage.getItem(locationKey) || 'null'); } catch (e) {}
+
+    let location = existing && existing.location || localCapture && localCapture.location || {
+      lat: null, lng: null, accuracy: null, city: null, country: null
+    };
+    let captureStatus = existing && existing.locationCaptureStatus || localCapture && localCapture.captureStatus;
+    let permissionStatus = existing && existing.locationPermissionStatus || localCapture && localCapture.permissionStatus || 'unknown';
+
+    if (!existing && !localCapture) {
+      captureStatus = 'pending';
+      localCapture = { captureStatus, permissionStatus, location };
+      try { localStorage.setItem(locationKey, JSON.stringify(localCapture)); } catch (e) {}
+
+      try {
+        if (!navigator.geolocation) {
+          captureStatus = permissionStatus = 'unsupported';
+        } else {
+          if (navigator.permissions && navigator.permissions.query) {
+            try {
+              const permission = await navigator.permissions.query({ name: 'geolocation' });
+              permissionStatus = permission.state;
+            } catch (e) {}
+          }
+          if (permissionStatus === 'denied') {
+            captureStatus = 'denied';
+          } else {
+            const pos = await new Promise((resolve, reject) => {
+              navigator.geolocation.getCurrentPosition(resolve, reject, {
+                enableHighAccuracy: true,
+                timeout: 8000,
+                maximumAge: 60000
+              });
+            });
+            location.lat = pos.coords.latitude;
+            location.lng = pos.coords.longitude;
+            location.accuracy = pos.coords.accuracy;
+            captureStatus = permissionStatus = 'granted';
+          }
+        }
+      } catch (geoErr) {
+        captureStatus = geoErr && geoErr.code === 1 ? 'denied' : geoErr && geoErr.code === 3 ? 'timeout' : 'unavailable';
+        if (captureStatus === 'denied') permissionStatus = 'denied';
+        console.warn('Geolocation unavailable', geoErr);
       }
-    } catch (geoErr) {
-      console.warn('Geolocation unavailable', geoErr);
+      localCapture = { captureStatus, permissionStatus, location };
+      try { localStorage.setItem(locationKey, JSON.stringify(localCapture)); } catch (e) {}
+    } else if (existing && !captureStatus) {
+      captureStatus = 'previously-recorded';
+      permissionStatus = location.lat != null && location.lng != null ? 'granted' : 'unknown';
+    } else if (!captureStatus) {
+      captureStatus = 'pending';
     }
+
     // Optional reverse geocode via free API (no key)
-    if (location.lat && location.lng) {
+    if (location.lat != null && location.lng != null && !location.city && !location.country) {
       try {
         const resp = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${location.lat}&lon=${location.lng}&zoom=10`, {
           headers: { 'Accept-Language': 'en' }
@@ -694,23 +761,23 @@ async function recordDeviceAndLocation(uid) {
       userAgent: navigator.userAgent,
       lastActive: firebase.firestore.FieldValue.serverTimestamp(),
       location,
+      locationCaptureStatus: captureStatus,
+      locationPermissionStatus: permissionStatus,
       platform: navigator.platform || '',
       language: navigator.language || ''
     };
-    const userRef = db.collection('users').doc(uid);
-    const snap = await userRef.get();
-    let devices = (snap.exists && snap.data().devices) || [];
-    // Keep only last 10, update existing
-    const idx = devices.findIndex(d => d.deviceId === deviceId);
-    if (idx >= 0) {
-      devices[idx] = { ...devices[idx], ...deviceEntry, lastActive: new Date().toISOString() };
+    if (existingIndex >= 0) {
+      devices[existingIndex] = { ...devices[existingIndex], ...deviceEntry, lastActive: new Date().toISOString() };
     } else {
       devices.unshift({ ...deviceEntry, lastActive: new Date().toISOString() });
     }
-    devices = devices.slice(0, 10);
-    await userRef.set({ devices, lastDeviceId: deviceId }, { merge: true });
-    // Also cache locally
-    try { localStorage.setItem('mj_devices_' + uid, JSON.stringify(devices)); } catch(e){}
+    const recentDevices = devices.slice(0, 10);
+    await userRef.set({ devices: recentDevices, lastDeviceId: deviceId }, { merge: true });
+    localCapture = { captureStatus, permissionStatus, location };
+    try {
+      localStorage.setItem(locationKey, JSON.stringify(localCapture));
+      localStorage.setItem('mj_devices_' + uid, JSON.stringify(recentDevices));
+    } catch(e){}
   } catch (e) {
     console.warn('recordDeviceAndLocation failed', e);
   }
@@ -740,14 +807,36 @@ async function logoutRemoteDevice(uid, deviceId) {
 // THEMES & BACKGROUND (Premium)
 // ===========================
 function applyThemeAndBg(theme, bgStyle) {
+  const allowedThemes = ['default','midnight','sunset','forest','rose','ocean','aurora','ember','lavender','slate'];
+  const allowedBackgrounds = ['gradient','mesh','solid','waves','noir'];
+  theme = allowedThemes.includes(theme) ? theme : 'default';
+  bgStyle = allowedBackgrounds.includes(bgStyle) ? bgStyle : 'gradient';
+  const root = document.documentElement;
+  const currentTheme = root.dataset.mjTheme;
+  const currentBgStyle = root.dataset.mjBg;
+  if (currentTheme === theme && currentBgStyle === bgStyle) {
+    if (document.body) {
+      if (theme !== 'default') document.body.classList.add('theme-' + theme);
+      document.body.classList.add('bg-style-' + bgStyle);
+    }
+    cacheUserTheme(auth.currentUser && auth.currentUser.uid || getCachedAuthUid(), theme, bgStyle);
+    return;
+  }
   const themes = ['theme-midnight','theme-sunset','theme-forest','theme-rose','theme-ocean','theme-aurora','theme-ember','theme-lavender','theme-slate'];
   const bgs = ['bg-style-gradient','bg-style-mesh','bg-style-solid','bg-style-waves','bg-style-noir'];
-  themes.concat(bgs).forEach(c => document.body.classList.remove(c));
-  if (theme && theme !== 'default') document.body.classList.add('theme-' + theme);
-  document.body.classList.add('bg-style-' + (bgStyle || 'gradient'));
-  try {
-    localStorage.setItem('mj_theme_active', JSON.stringify({ theme: theme || 'default', bgStyle: bgStyle || 'gradient' }));
-  } catch (e) {}
+  themes.concat(bgs).forEach(c => {
+    root.classList.remove(c);
+    if (document.body) document.body.classList.remove(c);
+  });
+  root.dataset.mjTheme = theme;
+  root.dataset.mjBg = bgStyle;
+  if (theme !== 'default') {
+    root.classList.add('theme-' + theme);
+    if (document.body) document.body.classList.add('theme-' + theme);
+  }
+  root.classList.add('bg-style-' + bgStyle);
+  if (document.body) document.body.classList.add('bg-style-' + bgStyle);
+  cacheUserTheme(auth.currentUser && auth.currentUser.uid || getCachedAuthUid(), theme, bgStyle);
 }
 
 async function loadAndApplyUserTheme(uid) {
@@ -757,7 +846,7 @@ async function loadAndApplyUserTheme(uid) {
       theme = userProfile.appTheme || 'default';
       bgStyle = userProfile.bgStyle || 'gradient';
     } else {
-      const local = localStorage.getItem('mj_theme_' + (uid || 'guest'));
+      const local = localStorage.getItem('mj_theme_' + uid);
       if (local) {
         try {
           const p = JSON.parse(local);
@@ -766,6 +855,7 @@ async function loadAndApplyUserTheme(uid) {
         } catch(e){}
       }
     }
+    cacheUserTheme(uid, theme, bgStyle);
     applyThemeAndBg(theme, bgStyle);
   } catch(e){}
 }
@@ -1277,6 +1367,7 @@ auth.onAuthStateChanged(async (u) => {
 
   currentUser = u;
   watchUserDoc(u.uid);
+  updatePremiumBrand();
 
   try {
     const docRef = db.collection('users').doc(u.uid);
@@ -1309,7 +1400,7 @@ auth.onAuthStateChanged(async (u) => {
   loadAndApplyUserTheme(u.uid);
   try {
     const udoc = await db.collection('users').doc(u.uid).get();
-    if (udoc.exists) cachePremiumFlag(!!udoc.data().isPremium);
+    if (udoc.exists) cachePremiumFlag(!!udoc.data().isPremium, u.uid);
   } catch (e) {}
 
   // Flush offline queue
@@ -2374,9 +2465,9 @@ function setupMoodPageGate() {
     try {
       const docSnap = await db.collection('users').doc(u.uid).get();
       data = docSnap && docSnap.exists ? docSnap.data() : {};
-      cachePremiumFlag(!!data.isPremium);
+      cachePremiumFlag(!!data.isPremium, u.uid);
     } catch (e) {
-      data = { isPremium: readCachedPremium() };
+      data = { isPremium: readCachedPremium(u.uid) };
     }
     if (!data || !data.isPremium) {
       openPremiumModal();
@@ -2550,13 +2641,13 @@ bindOnce(document.getElementById('save-theme-btn'), 'click', async () => {
         const bgStyle = (bgSel && bgSel.value) || 'gradient';
         try {
           await db.collection('users').doc(uid).set({ appTheme: theme, bgStyle }, { merge: true });
-          try { localStorage.setItem('mj_theme_' + uid, JSON.stringify({ theme, bgStyle })); } catch(e){}
+          cacheUserTheme(uid, theme, bgStyle);
           applyThemeAndBg(theme, bgStyle);
           toast('✓ Theme applied');
         } catch (e) {
           // offline fallback
           queueOfflineAction({ type: 'settings', data: { appTheme: theme, bgStyle } });
-          try { localStorage.setItem('mj_theme_' + uid, JSON.stringify({ theme, bgStyle })); } catch(e){}
+          cacheUserTheme(uid, theme, bgStyle);
           applyThemeAndBg(theme, bgStyle);
           toast('✓ Theme saved locally (will sync when online)');
         }

@@ -119,21 +119,21 @@ body{
 }
 
 /* Theme variants (premium) */
-body.theme-midnight { --bg-main: #050810; --bg-soft: #0a0f1a; --accent: #6366f1; --accent-2: #22d3ee; }
-body.theme-sunset { --bg-main: #1a0f0a; --bg-soft: #261810; --accent: #f97316; --accent-2: #fbbf24; }
-body.theme-forest { --bg-main: #0a1410; --bg-soft: #0f1f18; --accent: #10b981; --accent-2: #34d399; }
-body.theme-rose { --bg-main: #140a12; --bg-soft: #1f0f1c; --accent: #ec4899; --accent-2: #f472b6; }
-body.theme-ocean { --bg-main: #0a1218; --bg-soft: #0f1a24; --accent: #0ea5e9; --accent-2: #38bdf8; }
+html.theme-midnight, body.theme-midnight { --bg-main: #050810; --bg-soft: #0a0f1a; --accent: #6366f1; --accent-2: #22d3ee; }
+html.theme-sunset, body.theme-sunset { --bg-main: #1a0f0a; --bg-soft: #261810; --accent: #f97316; --accent-2: #fbbf24; }
+html.theme-forest, body.theme-forest { --bg-main: #0a1410; --bg-soft: #0f1f18; --accent: #10b981; --accent-2: #34d399; }
+html.theme-rose, body.theme-rose { --bg-main: #140a12; --bg-soft: #1f0f1c; --accent: #ec4899; --accent-2: #f472b6; }
+html.theme-ocean, body.theme-ocean { --bg-main: #0a1218; --bg-soft: #0f1a24; --accent: #0ea5e9; --accent-2: #38bdf8; }
 
-body.bg-style-gradient { background: linear-gradient(160deg, var(--bg-main) 0%, var(--bg-soft) 50%, #050810 100%); }
-body.bg-style-mesh {
+html.bg-style-gradient body, body.bg-style-gradient { background: linear-gradient(160deg, var(--bg-main) 0%, var(--bg-soft) 50%, #050810 100%); }
+html.bg-style-mesh body, body.bg-style-mesh {
   background-color: var(--bg-main);
   background-image:
     radial-gradient(at 40% 20%, rgba(123,108,255,0.15) 0px, transparent 50%),
     radial-gradient(at 80% 0%, rgba(77,211,255,0.1) 0px, transparent 50%),
     radial-gradient(at 0% 50%, rgba(76,255,179,0.08) 0px, transparent 50%);
 }
-body.bg-style-solid { background: var(--bg-main); }
+html.bg-style-solid body, body.bg-style-solid { background: var(--bg-main); }
 
 /* Device list in settings */
 .device-item {
@@ -1605,17 +1605,17 @@ body.has-fixed-ad {
 
 
 /* Extra app themes */
-body.theme-aurora { --bg-main: #0a0e1a; --bg-soft: #12182a; --accent: #a78bfa; --accent-2: #67e8f9; }
-body.theme-ember { --bg-main: #1a0808; --bg-soft: #2a1010; --accent: #f97316; --accent-2: #fb7185; }
-body.theme-lavender { --bg-main: #120f1a; --bg-soft: #1c1628; --accent: #c084fc; --accent-2: #f0abfc; }
-body.theme-slate { --bg-main: #0f1419; --bg-soft: #1a222c; --accent: #94a3b8; --accent-2: #e2e8f0; }
-body.bg-style-waves {
+html.theme-aurora, body.theme-aurora { --bg-main: #0a0e1a; --bg-soft: #12182a; --accent: #a78bfa; --accent-2: #67e8f9; }
+html.theme-ember, body.theme-ember { --bg-main: #1a0808; --bg-soft: #2a1010; --accent: #f97316; --accent-2: #fb7185; }
+html.theme-lavender, body.theme-lavender { --bg-main: #120f1a; --bg-soft: #1c1628; --accent: #c084fc; --accent-2: #f0abfc; }
+html.theme-slate, body.theme-slate { --bg-main: #0f1419; --bg-soft: #1a222c; --accent: #94a3b8; --accent-2: #e2e8f0; }
+html.bg-style-waves body, body.bg-style-waves {
   background-color: var(--bg-main);
   background-image:
     radial-gradient(ellipse at 20% 50%, rgba(123,108,255,0.12) 0%, transparent 50%),
     radial-gradient(ellipse at 80% 20%, rgba(77,211,255,0.1) 0%, transparent 45%);
 }
-body.bg-style-noir { background: #05070c; }
+html.bg-style-noir body, body.bg-style-noir { background: #05070c; }
 
 /* Entry editor premium themes */
 .entry-editor.theme-1 { background: #071029; color: #eaf2ff; }
