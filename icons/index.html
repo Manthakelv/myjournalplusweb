@@ -58,6 +58,7 @@
 
         <div class="nav-section">System</div>
         <button class="nav-item" data-panel="health"><span class="icon">🖥️</span> System Health</button>
+                <button class="nav-item" data-panel="controls"><span class="icon">🎛️</span> Site Controls</button>
         <button class="nav-item" data-panel="settings"><span class="icon">⚙️</span> Settings &amp; Audit</button>
       </nav>
       <div class="sidebar-footer">
@@ -237,7 +238,7 @@
           <div class="page-header">
             <div>
               <h2>AI Insights Analytics</h2>
-              <p>Request volume, estimated spend, budget controls, and backend health. Costs are estimates unless provider token logs exist.</p>
+              <p>Request volume, estimated spend, budget controls, and backend health. Costs are estimates unless provider token logs exist. Free users: 3 insights (FREE_AI_ALLOWANCE) via AI backend — not only this panel.</p>
             </div>
             <div style="display:flex;gap:8px">
               <button class="btn btn-primary" id="loadAiBtn" style="width:auto">Refresh AI data</button>
@@ -540,6 +541,7 @@
                 <option value="selected">Selected UIDs</option>
               </select>
               <input id="emailUids" placeholder="UIDs if selected" style="min-width:160px" />
+              <input id="emailDirectList" placeholder="Or emails: a@x.com, b@y.com" style="min-width:220px" />
               <button class="btn btn-primary" id="emailSendBtn" style="width:auto">Send campaign</button>
             </div>
             <p class="muted" id="emailStatus" style="font-size:12px;margin-top:8px"></p>
@@ -598,7 +600,58 @@
         </section>
 
         <!-- 14 Settings -->
-                <section class="panel" id="panel-settings">
+                
+        <section class="panel" id="panel-controls">
+          <div class="page-header">
+            <div>
+              <h2>Site controls &amp; feature flags</h2>
+              <p>Turn features on/off for all users. Writes <code>config/features</code> and <code>config/slots</code> used by the web app.</p>
+            </div>
+            <button class="btn btn-primary" id="saveFeaturesBtn" style="width:auto">Save features</button>
+          </div>
+          <div class="card">
+            <h3>Core toggles</h3>
+            <div class="grid-2">
+              <label><input type="checkbox" id="feat_signup" checked /> Signup</label>
+              <label><input type="checkbox" id="feat_login" checked /> Login</label>
+              <label><input type="checkbox" id="feat_journals" checked /> Journals</label>
+              <label><input type="checkbox" id="feat_mood" checked /> Mood</label>
+              <label><input type="checkbox" id="feat_ai" checked /> AI Insights</label>
+              <label><input type="checkbox" id="feat_payments" checked /> Payments</label>
+              <label><input type="checkbox" id="feat_referrals" checked /> Referrals</label>
+              <label><input type="checkbox" id="feat_export" checked /> Export</label>
+              <label><input type="checkbox" id="feat_themes" checked /> Themes</label>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Maintenance</h3>
+            <label><input type="checkbox" id="feat_maintenance" /> Maintenance mode</label>
+            <textarea id="feat_maintenanceMessage" rows="2" style="width:100%;margin-top:8px;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)"></textarea>
+          </div>
+          <div class="card">
+            <h3>Popups</h3>
+            <label><input type="checkbox" id="feat_homePopupEnabled" /> Home popup</label>
+            <input id="feat_homePopupTitle" placeholder="Title" style="width:100%;margin:8px 0;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)" />
+            <textarea id="feat_homePopupBody" rows="2" placeholder="Body" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)"></textarea>
+            <label style="display:block;margin-top:12px"><input type="checkbox" id="feat_discountPopupEnabled" /> Discount popup</label>
+            <input id="feat_discountPopupTitle" placeholder="Discount title" style="width:100%;margin:8px 0;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)" />
+            <textarea id="feat_discountPopupBody" rows="2" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)"></textarea>
+            <input id="feat_discountCode" placeholder="Code" style="width:100%;margin-top:8px;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)" />
+          </div>
+          <div class="card">
+            <h3>Settings banner</h3>
+            <label><input type="checkbox" id="feat_settingsBannerEnabled" /> Enable</label>
+            <input id="feat_settingsBannerText" style="width:100%;margin-top:8px;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)" />
+          </div>
+          <div class="card">
+            <h3>HTML slots</h3>
+            <textarea id="slotHome" rows="3" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)" placeholder="Home #admin-feature-slot HTML"></textarea>
+            <textarea id="slotSettings" rows="3" style="width:100%;margin-top:8px;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)" placeholder="Settings slot HTML"></textarea>
+            <button class="btn btn-ghost" id="saveSlotsBtn" style="width:auto;margin-top:8px">Save slots</button>
+          </div>
+        </section>
+
+        <section class="panel" id="panel-settings">
           <div class="page-header">
             <div>
               <h2>Settings, Audit &amp; Exports</h2>
