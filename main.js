@@ -1468,7 +1468,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const email = (document.getElementById('reset-email') || {}).value.trim();
       if (!email) return showError('Enter your email address');
       try {
-        const continueUrl = (window.location.origin || 'https://myjournalplus.com') + '/reset-password.html';
+        const continueUrl = (window.location.origin || 'https://myjournalplus.com') + '/reset-password';
         await auth.sendPasswordResetEmail(email, {
           url: continueUrl,
           handleCodeInApp: false
@@ -2924,7 +2924,7 @@ window.mj.generateReferralCode = generateReferralCode;
     // If not on home, go there with a flag
     if (!/home(\.html)?$/.test(location.pathname) && !location.pathname.endsWith('/home')) {
       try { sessionStorage.setItem('mj_force_onboarding', '1'); } catch (e) {}
-      location.href = 'home.html';
+      location.href = 'home';
       return;
     }
     bindButtonsOnce();
