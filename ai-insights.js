@@ -90,6 +90,8 @@ function mapAiErrorMessage(code, serverMessage) {
     authentication_required: 'Your session needs refreshing. Please sign in again.',
     invalid_session: 'Your session needs refreshing. Please sign in again.',
     premium_required: serverMessage || 'AI Insights requires an active Premium subscription.',
+    free_allowance_exhausted: serverMessage || 'You have used all 3 free AI insights. Upgrade to Premium for unlimited access.',
+    free_limit_reached: serverMessage || 'You have used all free AI insights. Upgrade to Premium to continue.',
     rate_limit_exceeded: 'MyJournal+ AI is experiencing unusually high demand. Please try again in about a minute.',
     provider_busy: 'MyJournal+ AI is experiencing unusually high demand. Please try again later.',
     network_error: 'MyJournal+ AI is temporarily unavailable. Please try again shortly.',
@@ -334,7 +336,7 @@ function buildConversationContext() {
   conversationContext = context;
 }
 
-async function ensurePremiumAccessOrRedirect() {
+async function ensurePremiumAccessOrRedirect() /* now: premium OR free allowance */ {
   return new Promise((resolve) => {
     auth.onAuthStateChanged(async (user) => {
       if (!user) {
@@ -365,22 +367,24 @@ async function ensurePremiumAccessOrRedirect() {
           .get()
           .catch(() => null);
         const data = doc && doc.exists ? doc.data() : {};
-        let entitled = !!(data && (data.isPremium || data.premium));
+        // Free users may use AI up to FREE_AI_ALLOWANCE (default 3) — enforced by the API.
+        // Do not block free users on the client; only soft-warn when local counters show exhausted.
+        const isPremium = !!(data && (data.isPremium || data.premium));
+        let premiumActive = isPremium;
         if (typeof window.MJEntitlement === 'object' && window.MJEntitlement.evaluateEntitlement) {
           const ev = window.MJEntitlement.evaluateEntitlement(data || {});
-          entitled = !!ev.entitled;
-          if (ev.reason === 'expired') {
-            showSimpleDialog('Your Premium subscription has expired. Renew to continue using MyJournal+ AI.', {
-              buttons: [
-                { text: 'Renew', class: 'btn primary', onClick: () => { window.location.href = 'payment.html'; } },
-                { text: 'Back', class: 'btn', onClick: () => { window.location.href = 'home.html'; } },
-              ],
-            });
-            return resolve(false);
-          }
+          premiumActive = !!ev.entitled;
         }
-        if (!entitled) {
-          showSimpleDialog('AI Insights is a Premium feature. Upgrade to use it.', {
+        const freeUsed = Number(data.aiFreeUsed || data.aiFreeUsageCount || data.aiRequestCount || 0) || 0;
+        const freeLimit = 3;
+        window.__mjAiAccess = {
+          premium: premiumActive,
+          freeUsed: freeUsed,
+          freeLimit: freeLimit,
+          freeRemaining: premiumActive ? null : Math.max(0, freeLimit - freeUsed),
+        };
+        if (!premiumActive && freeUsed >= freeLimit) {
+          showSimpleDialog('You have used all ' + freeLimit + ' free AI insights. Upgrade to Premium for unlimited access.', {
             buttons: [
               { text: 'Upgrade', class: 'btn primary', onClick: () => { window.location.href = 'payment.html'; } },
               { text: 'Back', class: 'btn', onClick: () => { window.location.href = 'home.html'; } },
@@ -835,8 +839,8 @@ document.querySelectorAll('.faq-item').forEach((item) => {
     if (aiContainer) {
       aiContainer.innerHTML = `<div class="ai-premium-gate" style="padding:28px;max-width:520px;margin:40px auto;text-align:center">
         <div style="font-size:2.5rem;margin-bottom:12px">✨</div>
-        <h2 style="margin:0 0 8px">AI Insights — Premium</h2>
-        <p style="color:var(--muted,rgba(255,255,255,.6));line-height:1.6">Unlock journaling analysis, mood summaries, and personalized prompts with Premium.</p>
+        <h2 style="margin:0 0 8px">Free AI limit reached</h2>
+        <p style="color:var(--muted,rgba(255,255,255,.6));line-height:1.6">You have used your 3 free AI insights. Upgrade to Premium for unlimited journaling analysis and personalized prompts.</p>
         <p style="margin-top:18px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
           <a href="payment.html" class="btn primary" style="text-decoration:none;padding:10px 18px;border-radius:12px;background:linear-gradient(90deg,#7b6cff,#4dd3ff);color:#041025;font-weight:700">Upgrade</a>
           <a href="home.html" class="btn" style="text-decoration:none;padding:10px 18px;border-radius:12px;background:rgba(255,255,255,.08);color:#fff">Back</a>
