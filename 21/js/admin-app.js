@@ -187,6 +187,8 @@
     $("#kpiAdmin").textContent = "Yes";
     refreshServerStatus();
     refreshOverview();
+    loadEmailTemplates();
+    loadEmailHistory();
   }
 
   async function refreshServerStatus() {
@@ -1444,51 +1446,272 @@
     });
   if ($("#fcmHistoryBtn")) $("#fcmHistoryBtn").addEventListener("click", fcmHistory);
 
-  if ($("#emailTestBtn"))
-    $("#emailTestBtn").addEventListener("click", async function () {
-      try {
-        const body = await api("/api/admin/emails/test", {
-          method: "POST",
-          body: JSON.stringify({
-            testTo: ($("#emailTestTo").value || "").trim(),
-            subject: ($("#emailSubject").value || "").trim(),
-            html: ($("#emailHtml").value || "").trim(),
-            template: $("#emailTemplate").value || null,
-          }),
-        });
-        $("#emailStatus").textContent = JSON.stringify(body.data);
-        toast("Test email attempted");
-      } catch (err) {
-        toast(err.message);
-      }
-    });
+  let emailTemplateDefinitions = {};
+  let emailPreviewSequence = 0;
+  let emailPreviewTimer = null;
 
-  if ($("#emailSendBtn"))
-    $("#emailSendBtn").addEventListener("click", async function () {
-      if (!confirm("Send email campaign?")) return;
-      try {
-        const body = await api("/api/admin/emails/send", {
-          method: "POST",
-          body: JSON.stringify({
-            subject: ($("#emailSubject").value || "").trim(),
-            html: ($("#emailHtml").value || "").trim(),
-            template: $("#emailTemplate").value || null,
-            audience: $("#emailAudience").value,
-            uids: parseUids($("#emailUids").value),
-          }),
-        });
-        const d = body.data || {};
-        $("#emailStatus").textContent =
-          "accepted " +
-          (d.accepted || 0) +
-          " · failed " +
-          (d.failed || 0) +
-          (d.providerConfigured === false ? " · EMAIL_API_KEY missing" : "");
-        toast("Email campaign finished");
-      } catch (err) {
-        toast(err.message);
+  function emailValues() {
+    return {
+      userName: ($("#emailUserName").value || "").trim(),
+      email: ($("#emailAddress").value || "").trim(),
+      title: ($("#emailTitle").value || "").trim(),
+      message: ($("#emailMessage").value || "").trim(),
+      actionText: ($("#emailActionText").value || "").trim(),
+      actionUrl: ($("#emailActionUrl").value || "").trim(),
+      expiryDate: ($("#emailExpiryDate").value || "").trim(),
+      daysRemaining: ($("#emailDaysRemaining").value || "").trim(),
+      planName: ($("#emailPlanName").value || "").trim(),
+      supportEmail: ($("#emailSupportEmail").value || "").trim(),
+      currentYear: String(new Date().getFullYear()),
+    };
+  }
+
+  function emailPayload() {
+    return {
+      template: $("#emailTemplate").value || "custom",
+      subject: ($("#emailSubject").value || "").trim(),
+      values: emailValues(),
+    };
+  }
+
+  function setEmailTemplateDefaults(name) {
+    const template = emailTemplateDefinitions[name];
+    if (!template) return;
+    $("#emailSubject").value = template.subject || "";
+    $("#emailTitle").value = template.title || "";
+    $("#emailMessage").value = template.message || "";
+    $("#emailActionText").value = template.actionText || "";
+    $("#emailActionUrl").value = template.actionUrl || "";
+    $("#emailPreviewStatus").textContent = "The footer is automatically applied to every delivery.";
+    scheduleEmailPreview();
+  }
+
+  async function loadEmailTemplates() {
+    try {
+      const body = await api("/api/admin/emails/templates");
+      emailTemplateDefinitions = body.data || {};
+      if (Object.keys(emailTemplateDefinitions).length) {
+        const select = $("#emailTemplate");
+        const current = select.value;
+        select.innerHTML = Object.keys(emailTemplateDefinitions)
+          .map(function (name) {
+            return '<option value="' + esc(name) + '">' + esc(emailTemplateDefinitions[name].label || name) + "</option>";
+          })
+          .join("");
+        select.value = emailTemplateDefinitions[current] ? current : "welcome";
+        setEmailTemplateDefaults(select.value);
       }
+    } catch (err) {
+      $("#emailPreviewStatus").textContent = "Templates could not be loaded: " + err.message;
+    }
+  }
+
+  function scheduleEmailPreview() {
+    clearTimeout(emailPreviewTimer);
+    emailPreviewTimer = setTimeout(renderEmailPreview, 300);
+  }
+
+  async function renderEmailPreview() {
+    const sequence = ++emailPreviewSequence;
+    const status = $("#emailPreviewStatus");
+    status.textContent = "Updating preview…";
+    try {
+      const body = await api("/api/admin/emails/preview", {
+        method: "POST",
+        body: JSON.stringify(emailPayload()),
+      });
+      if (sequence !== emailPreviewSequence) return;
+      $("#emailPreview").srcdoc = body.data.html;
+      status.textContent = "Preview updated. Footer is automatically applied to every delivery.";
+    } catch (err) {
+      if (sequence !== emailPreviewSequence) return;
+      status.textContent = "Preview needs attention: " + err.message;
+    }
+  }
+
+  function validateEmailComposer() {
+    const payload = emailPayload();
+    if (!payload.subject || !payload.values.title || !payload.values.message) {
+      throw new Error("Subject, heading, and message are required.");
+    }
+    if (payload.values.actionUrl) {
+      let actionUrl;
+      try {
+        actionUrl = new URL(payload.values.actionUrl);
+      } catch (_) {
+        throw new Error("Enter a valid HTTPS button destination.");
+      }
+      if (actionUrl.protocol !== "https:" || actionUrl.username || actionUrl.password) {
+        throw new Error("Button destination must use HTTPS.");
+      }
+    }
+    return payload;
+  }
+
+  async function sendEmailTest() {
+    const status = $("#emailStatus");
+    try {
+      const payload = validateEmailComposer();
+      const testTo = ($("#emailTestTo").value || "").trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(testTo)) {
+        throw new Error("Enter a valid test email address.");
+      }
+      $("#emailTestBtn").disabled = true;
+      status.textContent = "Sending test email…";
+      const body = await api("/api/admin/emails/test", {
+        method: "POST",
+        body: JSON.stringify({ ...payload, testTo }),
+      });
+      const result = body.data && body.data.result;
+      if (result && result.ok) {
+        status.textContent = "Test email accepted by " + result.provider + ".";
+        toast("Test email accepted");
+      } else {
+        status.textContent = "Test email was not accepted: " + ((result && result.error) || "email provider is not configured");
+      }
+    } catch (err) {
+      status.textContent = err.message || "Test email failed.";
+      toast(err.message);
+    } finally {
+      $("#emailTestBtn").disabled = false;
+    }
+  }
+
+  function showEmailProgress(progress) {
+    const bar = $("#emailProgress");
+    const total = Number(progress && progress.total) || 0;
+    const processed = Number(progress && progress.processed) || 0;
+    bar.classList.remove("hidden");
+    bar.max = total || 1;
+    bar.value = Math.min(processed, total || 1);
+    $("#emailStatus").textContent =
+      "Sending… " +
+      processed +
+      " / " +
+      total +
+      " · accepted " +
+      (progress.accepted || 0) +
+      " · failed " +
+      (progress.failed || 0);
+  }
+
+  async function waitForEmailJob(jobId) {
+    const encodedId = encodeURIComponent(jobId);
+    for (let attempt = 0; attempt < 180; attempt += 1) {
+      const response = await api("/api/admin/jobs/email/" + encodedId);
+      const job = response.data || {};
+      if (job.progress && typeof job.progress === "object") showEmailProgress(job.progress);
+      else $("#emailStatus").textContent = "Campaign " + (job.status || "queued") + "…";
+      if (job.status === "completed") return job.result || {};
+      if (job.status === "failed") throw new Error(job.failedReason || "Email campaign failed.");
+      if (job.status === "not_found") throw new Error("Email job was not found.");
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+    throw new Error("Campaign is still processing. Refresh email history for its latest status.");
+  }
+
+  async function sendEmailCampaign() {
+    const status = $("#emailStatus");
+    const progress = $("#emailProgress");
+    try {
+      const payload = validateEmailComposer();
+      if (payload.template === "password_recovery") {
+        throw new Error("Use the user’s secure password-reset action; password recovery cannot be sent as a campaign.");
+      }
+      const audience = $("#emailAudience").value;
+      const uids = parseUids($("#emailUids").value);
+      if (audience === "selected" && !uids.length) {
+        throw new Error("Add at least one UID for a selected audience.");
+      }
+      if (!confirm("Send this branded email to the selected audience?")) return;
+      $("#emailSendBtn").disabled = true;
+      $("#emailTestBtn").disabled = true;
+      progress.classList.remove("hidden");
+      progress.removeAttribute("value");
+      status.textContent = "Preparing campaign…";
+      const response = await api("/api/admin/emails/send", {
+        method: "POST",
+        body: JSON.stringify({ ...payload, audience, uids }),
+      });
+      const result = response.data || {};
+      if (result.jobId) {
+        const completed = await waitForEmailJob(result.jobId);
+        status.textContent =
+          "Campaign complete · accepted " +
+          (completed.accepted || 0) +
+          " · failed " +
+          (completed.failed || 0);
+      } else {
+        status.textContent =
+          "Campaign complete · accepted " +
+          (result.accepted || 0) +
+          " · failed " +
+          (result.failed || 0) +
+          (result.providerConfigured === false ? " · email provider is not configured" : "");
+      }
+      progress.value = 100;
+      progress.max = 100;
+      toast("Email campaign finished");
+      loadEmailHistory();
+    } catch (err) {
+      status.textContent = err.message || "Email campaign failed.";
+      toast(err.message);
+    } finally {
+      $("#emailSendBtn").disabled = false;
+      $("#emailTestBtn").disabled = false;
+    }
+  }
+
+  async function loadEmailHistory() {
+    try {
+      const body = await api("/api/admin/emails/campaigns");
+      const rows = body.data || [];
+      $("#emailHistoryBody").innerHTML = rows.length
+        ? rows.map(function (campaign) {
+            return (
+              "<tr><td class=\"muted\">" +
+              esc(fmtDate(campaign.createdAt)) +
+              "</td><td>" +
+              esc(campaign.subject || "—") +
+              "</td><td>" +
+              esc(campaign.status || "—") +
+              "</td><td>" +
+              (campaign.accepted != null ? campaign.accepted : "—") +
+              "</td><td>" +
+              (campaign.failed != null ? campaign.failed : "—") +
+              "</td><td>" +
+              (campaign.recipientCount != null ? campaign.recipientCount : "—") +
+              "</td></tr>"
+            );
+          }).join("")
+        : '<tr><td colspan="6" class="empty-state">No email campaigns yet.</td></tr>';
+    } catch (err) {
+      $("#emailHistoryBody").innerHTML =
+        '<tr><td colspan="6" class="empty-state">' + esc(err.message) + "</td></tr>";
+    }
+  }
+
+  if ($("#emailTemplate"))
+    $("#emailTemplate").addEventListener("change", function () {
+      setEmailTemplateDefaults(this.value);
     });
+  $$(".email-control").forEach(function (input) {
+    input.addEventListener("input", scheduleEmailPreview);
+  });
+  if ($("#emailTestBtn")) $("#emailTestBtn").addEventListener("click", sendEmailTest);
+  if ($("#emailSendBtn")) $("#emailSendBtn").addEventListener("click", sendEmailCampaign);
+  if ($("#emailHistoryBtn")) $("#emailHistoryBtn").addEventListener("click", loadEmailHistory);
+  $$("[data-email-preview]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      const mobile = button.dataset.emailPreview === "mobile";
+      $("#emailPreview").style.width = mobile ? "375px" : "100%";
+      $$("[data-email-preview]").forEach(function (toggle) {
+        const active = toggle === button;
+        toggle.classList.toggle("active", active);
+        toggle.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+    });
+  });
 
   if ($("#msgSendBtn"))
     $("#msgSendBtn").addEventListener("click", async function () {

@@ -512,37 +512,83 @@
             <span class="badge badge-phase">Phase 6</span>
           </div>
           <div class="card">
-            <h3>Compose</h3>
-            <div class="grid-2">
-              <div class="field"><label>Subject</label><input id="emailSubject" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)" /></div>
-              <div class="field"><label>Template</label>
-                <select id="emailTemplate" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)">
-                  <option value="">Custom</option>
-                  <option value="welcome">Welcome</option>
-                  <option value="announcement">Announcement</option>
-                  <option value="premium">Premium</option>
-                  <option value="expiry_reminder">Expiry reminder</option>
-                  <option value="security">Security</option>
-                  <option value="reengagement">Re-engagement</option>
-                </select>
+            <h3>Compose a branded email</h3>
+            <div class="email-builder">
+              <div class="email-fields">
+                <div class="field"><label for="emailTemplate">Template</label>
+                  <select id="emailTemplate" class="email-control">
+                    <option value="welcome">Welcome</option>
+                    <option value="security">Security notice</option>
+                    <option value="expiry_reminder">Premium expiry reminder</option>
+                    <option value="premium_expired">Premium expired</option>
+                    <option value="reengagement">Re-engagement</option>
+                    <option value="announcement">Announcement</option>
+                    <option value="premium">Premium invitation</option>
+                    <option value="subscription_confirmation">Subscription confirmation</option>
+                    <option value="password_recovery">Password recovery (secure per-user flow)</option>
+                    <option value="custom">Custom message</option>
+                  </select>
+                </div>
+                <div class="field"><label for="emailSubject">Subject</label><input id="emailSubject" class="email-control" autocomplete="off" /></div>
+                <div class="field"><label for="emailTitle">Heading</label><input id="emailTitle" class="email-control" autocomplete="off" /></div>
+                <div class="field"><label for="emailMessage">Message</label><textarea id="emailMessage" class="email-control" rows="5"></textarea><small class="muted">Plain text only. Dynamic content is escaped safely.</small></div>
+                <details class="email-personalization">
+                  <summary>Personalization and call to action</summary>
+                  <div class="email-personalization-grid">
+                    <div class="field"><label for="emailUserName">Name (optional)</label><input id="emailUserName" class="email-control" placeholder="Defaults to “Hello there”" /></div>
+                    <div class="field"><label for="emailAddress">Email</label><input id="emailAddress" class="email-control" type="email" placeholder="Personalized per recipient" /></div>
+                    <div class="field"><label for="emailExpiryDate">Premium expiry date</label><input id="emailExpiryDate" class="email-control" placeholder="Filled from the user profile when available" /></div>
+                    <div class="field"><label for="emailDaysRemaining">Days remaining</label><input id="emailDaysRemaining" class="email-control" type="number" min="0" placeholder="Filled from the user profile when available" /></div>
+                    <div class="field"><label for="emailPlanName">Plan name</label><input id="emailPlanName" class="email-control" placeholder="Premium" /></div>
+                    <div class="field"><label for="emailSupportEmail">Support email</label><input id="emailSupportEmail" class="email-control" type="email" placeholder="support@myjournalplus.com" /></div>
+                    <div class="field"><label for="emailActionText">Button label</label><input id="emailActionText" class="email-control" /></div>
+                    <div class="field"><label for="emailActionUrl">Button destination (HTTPS)</label><input id="emailActionUrl" class="email-control" type="url" /></div>
+                  </div>
+                </details>
+                <details class="email-token-help">
+                  <summary>Available placeholders</summary>
+                  <p class="muted">{{userName}}, {{email}}, {{subject}}, {{title}}, {{message}}, {{actionUrl}}, {{actionText}}, {{expiryDate}}, {{daysRemaining}}, {{planName}}, {{supportEmail}}, {{currentYear}}</p>
+                </details>
+                <div class="email-send-controls">
+                  <div class="field"><label for="emailTestTo">Test email address</label><input id="emailTestTo" class="email-control" type="email" autocomplete="email" /></div>
+                  <button class="btn btn-ghost" id="emailTestBtn" type="button">Send test</button>
+                  <div class="field"><label for="emailAudience">Audience</label>
+                    <select id="emailAudience" class="email-control">
+                      <option value="premium">Premium</option>
+                      <option value="free">Free</option>
+                      <option value="all">All (sampled)</option>
+                      <option value="selected">Selected UIDs</option>
+                    </select>
+                  </div>
+                  <div class="field"><label for="emailUids">UIDs (selected audience)</label><input id="emailUids" class="email-control" /></div>
+                  <button class="btn btn-primary" id="emailSendBtn" type="button">Send campaign</button>
+                </div>
+                <progress id="emailProgress" class="email-progress hidden" max="100" value="0" aria-label="Email campaign progress"></progress>
+                <p class="muted email-status" id="emailStatus" role="status" aria-live="polite"></p>
+              </div>
+              <div class="email-preview-panel">
+                <div class="email-preview-heading">
+                  <div><h4>Email preview</h4><p class="muted">Preview uses sample personalization.</p></div>
+                  <div class="email-preview-switch" role="group" aria-label="Preview width">
+                    <button class="btn btn-ghost active" type="button" data-email-preview="desktop" aria-pressed="true">Desktop</button>
+                    <button class="btn btn-ghost" type="button" data-email-preview="mobile" aria-pressed="false">Mobile</button>
+                  </div>
+                </div>
+                <div class="email-preview-stage">
+                  <iframe id="emailPreview" title="Rendered MyJournal+ email preview" sandbox="" referrerpolicy="no-referrer"></iframe>
+                </div>
+                <p class="muted email-preview-note" id="emailPreviewStatus" role="status" aria-live="polite">The footer is automatically applied to every delivery.</p>
               </div>
             </div>
-            <div class="field" style="margin-top:10px"><label>HTML body</label>
-              <textarea id="emailHtml" rows="4" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)"></textarea>
+          </div>
+          <div class="card">
+            <div class="email-preview-heading"><h3>Email delivery history</h3><button class="btn btn-ghost" id="emailHistoryBtn" type="button">Refresh history</button></div>
+            <div class="table-wrap">
+              <table class="users">
+                <thead><tr><th>Created</th><th>Subject</th><th>Status</th><th>Accepted</th><th>Failed</th><th>Recipients</th></tr></thead>
+                <tbody id="emailHistoryBody"><tr><td colspan="6" class="empty-state">Refresh history to view recent campaigns.</td></tr></tbody>
+              </table>
             </div>
-            <div class="toolbar" style="margin-top:12px">
-              <input id="emailTestTo" placeholder="Test email address" style="min-width:200px" />
-              <button class="btn btn-ghost" id="emailTestBtn" style="width:auto">Send test</button>
-              <select id="emailAudience">
-                <option value="premium">Premium</option>
-                <option value="free">Free</option>
-                <option value="all">All (sampled)</option>
-                <option value="selected">Selected UIDs</option>
-              </select>
-              <input id="emailUids" placeholder="UIDs if selected" style="min-width:160px" />
-              <button class="btn btn-primary" id="emailSendBtn" style="width:auto">Send campaign</button>
-            </div>
-            <p class="muted" id="emailStatus" style="font-size:12px;margin-top:8px"></p>
           </div>
         </section>
 

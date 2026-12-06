@@ -255,6 +255,65 @@ body {
   .sidebar-backdrop.show { display: block; }
 }
 
+/* ---------- Branded email editor ---------- */
+.email-builder {
+  display: grid;
+  grid-template-columns: minmax(320px, 0.9fr) minmax(420px, 1.1fr);
+  gap: 24px;
+  align-items: start;
+}
+.email-fields { min-width: 0; }
+.email-control {
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--bg-elev);
+  color: var(--text);
+  font: inherit;
+}
+.email-control:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(91,141,239,.13); }
+.email-fields .field { margin-bottom: 12px; }
+.email-fields .field label { display: block; margin-bottom: 5px; color: var(--muted); font-size: 12px; font-weight: 600; }
+.email-fields .field small { display: block; margin-top: 5px; }
+.email-personalization, .email-token-help {
+  margin: 14px 0;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 11px 13px;
+  background: rgba(255,255,255,.02);
+}
+.email-personalization summary, .email-token-help summary { color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; }
+.email-personalization-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; padding-top: 12px; }
+.email-token-help p { margin: 10px 0 0; overflow-wrap: anywhere; }
+.email-send-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 10px; align-items: end; margin-top: 16px; }
+.email-send-controls .field { margin: 0; }
+.email-send-controls .btn { min-height: 40px; margin-bottom: 12px; white-space: nowrap; }
+.email-progress { display: block; width: 100%; height: 8px; margin-top: 14px; accent-color: var(--accent); }
+.email-status { min-height: 20px; margin: 8px 0 0; overflow-wrap: anywhere; }
+.email-preview-panel { min-width: 0; position: sticky; top: calc(var(--header-h) + 16px); }
+.email-preview-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+.email-preview-heading h3, .email-preview-heading h4 { margin: 0; }
+.email-preview-heading p { margin: 3px 0 0; }
+.email-preview-switch { display: flex; gap: 6px; flex-shrink: 0; }
+.email-preview-switch .btn { padding: 7px 10px; font-size: 12px; }
+.email-preview-switch .btn.active { color: var(--accent); border-color: var(--accent); background: rgba(91,141,239,.1); }
+.email-preview-stage { min-height: 620px; padding: 12px; overflow: auto; border: 1px solid var(--border-strong); border-radius: 10px; background: #e7eaf1; }
+#emailPreview { display: block; width: 100%; height: 680px; margin: 0 auto; border: 0; border-radius: 6px; background: #f3f5fa; transition: width .2s ease; }
+.email-preview-note { margin: 9px 0 0; font-size: 11px !important; }
+@media (max-width: 1100px) {
+  .email-builder { grid-template-columns: 1fr; }
+  .email-preview-panel { position: static; }
+}
+@media (max-width: 600px) {
+  .email-personalization-grid { grid-template-columns: 1fr; }
+  .email-send-controls { grid-template-columns: 1fr; }
+  .email-send-controls .btn { width: 100%; margin-bottom: 6px; }
+  .email-preview-stage { min-height: 520px; padding: 6px; }
+  #emailPreview { height: 560px; }
+}
+
 /* ---------- Phase 2: tables, filters, heatmap, profile ---------- */
 .toolbar {
   display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
