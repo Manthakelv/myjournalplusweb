@@ -108,7 +108,6 @@
     if (id === "users") loadUsers({ reset: true });
     if (id === "overview") loadOverviewAnalytics();
     if (id === "ai") loadAiOverview();
-    if (id === "feature-control") loadFeatureFlags();
     if (id === "subscriptions") loadSubscriptions();
     if (id === "payments") loadFinance();
     if (id === "fcm") fcmHistory();
@@ -1839,86 +1838,6 @@ if (modalTab === "activity") {
       return [];
     }
   }
-
-
-
-  // ---------- Feature Control flags ----------
-  async function loadFeatureFlags() {
-    try {
-      const body = await api("/api/admin/features");
-      const d = body.data || {};
-      const map = {
-        signup: "#ff_signup",
-        login: "#ff_login",
-        journals: "#ff_journals",
-        mood: "#ff_mood",
-        ai: "#ff_ai",
-        payments: "#ff_payments",
-        referrals: "#ff_referrals",
-        export: "#ff_export",
-        themes: "#ff_themes",
-        maintenance: "#ff_maintenance",
-        homePopupEnabled: "#ff_homePopupEnabled",
-        discountPopupEnabled: "#ff_discountPopupEnabled",
-        settingsBannerEnabled: "#ff_settingsBannerEnabled",
-      };
-      Object.keys(map).forEach(function (k) {
-        const el = $(map[k]);
-        if (el) el.checked = d[k] === true;
-      });
-      if ($("#ff_maintenanceMessage")) $("#ff_maintenanceMessage").value = d.maintenanceMessage || "";
-      if ($("#ff_homePopupTitle")) $("#ff_homePopupTitle").value = d.homePopupTitle || "";
-      if ($("#ff_homePopupBody")) $("#ff_homePopupBody").value = d.homePopupBody || "";
-      if ($("#ff_homePopupCtaLabel")) $("#ff_homePopupCtaLabel").value = d.homePopupCtaLabel || "";
-      if ($("#ff_homePopupCtaUrl")) $("#ff_homePopupCtaUrl").value = d.homePopupCtaUrl || "";
-      if ($("#ff_discountPopupTitle")) $("#ff_discountPopupTitle").value = d.discountPopupTitle || "";
-      if ($("#ff_discountPopupBody")) $("#ff_discountPopupBody").value = d.discountPopupBody || "";
-      if ($("#ff_discountCode")) $("#ff_discountCode").value = d.discountCode || "";
-      if ($("#ff_settingsBannerText")) $("#ff_settingsBannerText").value = d.settingsBannerText || "";
-      if ($("#ffMeta"))
-        $("#ffMeta").textContent =
-          "Updated " + (d.updatedAt || "—") + " · by " + (d.updatedBy || "—");
-    } catch (err) {
-      toast(err.message || "Failed to load features");
-    }
-  }
-
-  async function saveFeatureFlags() {
-    const payload = {
-      signup: $("#ff_signup") && $("#ff_signup").checked,
-      login: $("#ff_login") && $("#ff_login").checked,
-      journals: $("#ff_journals") && $("#ff_journals").checked,
-      mood: $("#ff_mood") && $("#ff_mood").checked,
-      ai: $("#ff_ai") && $("#ff_ai").checked,
-      payments: $("#ff_payments") && $("#ff_payments").checked,
-      referrals: $("#ff_referrals") && $("#ff_referrals").checked,
-      export: $("#ff_export") && $("#ff_export").checked,
-      themes: $("#ff_themes") && $("#ff_themes").checked,
-      maintenance: $("#ff_maintenance") && $("#ff_maintenance").checked,
-      maintenanceMessage: ($("#ff_maintenanceMessage") && $("#ff_maintenanceMessage").value) || "",
-      homePopupEnabled: $("#ff_homePopupEnabled") && $("#ff_homePopupEnabled").checked,
-      homePopupTitle: ($("#ff_homePopupTitle") && $("#ff_homePopupTitle").value) || "",
-      homePopupBody: ($("#ff_homePopupBody") && $("#ff_homePopupBody").value) || "",
-      homePopupCtaLabel: ($("#ff_homePopupCtaLabel") && $("#ff_homePopupCtaLabel").value) || "",
-      homePopupCtaUrl: ($("#ff_homePopupCtaUrl") && $("#ff_homePopupCtaUrl").value) || "",
-      discountPopupEnabled: $("#ff_discountPopupEnabled") && $("#ff_discountPopupEnabled").checked,
-      discountPopupTitle: ($("#ff_discountPopupTitle") && $("#ff_discountPopupTitle").value) || "",
-      discountPopupBody: ($("#ff_discountPopupBody") && $("#ff_discountPopupBody").value) || "",
-      discountCode: ($("#ff_discountCode") && $("#ff_discountCode").value) || "",
-      settingsBannerEnabled: $("#ff_settingsBannerEnabled") && $("#ff_settingsBannerEnabled").checked,
-      settingsBannerText: ($("#ff_settingsBannerText") && $("#ff_settingsBannerText").value) || "",
-    };
-    try {
-      await api("/api/admin/features", { method: "PATCH", body: JSON.stringify(payload) });
-      toast("Feature flags saved — applies to all users");
-      loadFeatureFlags();
-    } catch (err) {
-      toast(err.message || "Save failed");
-    }
-  }
-
-  if ($("#loadFeatureFlagsBtn")) $("#loadFeatureFlagsBtn").addEventListener("click", loadFeatureFlags);
-  if ($("#saveFeatureFlagsBtn")) $("#saveFeatureFlagsBtn").addEventListener("click", saveFeatureFlags);
 
   setInterval(refreshServerStatus, 60000);
 })();
