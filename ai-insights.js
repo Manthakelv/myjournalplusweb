@@ -1,27 +1,52 @@
 // MyJournal+ AI Insights frontend.
 // Gemini API keys stay on the server only (Vercel Node.js backend).
 //
-// HOW TO POINT TO YOUR NEW BACKEND:
-// 1. Deploy the Node.js folder in /backend to Vercel.
-// 2. Copy the live URL, e.g. https://your-project.vercel.app/api/ai-insights
-// 3. Either:
-//    a) Set window.BACKEND_AI_INSIGHTS_URL = 'https://....' before this script loads, OR
-//    b) Change the DEFAULT_BACKEND_URL constant below.
+// Signed-in users load the backend URL and free allowance from the management API.
+// The constants below are fallbacks for management API outages and local development.
 
 const DEFAULT_BACKEND_URL = 'https://myjournalpluswebai.vercel.app/api/ai-insights';
+const DEFAULT_MANAGEMENT_API_URL = 'https://myjournalplus-management.vercel.app';
 
 let BACKEND_AI_INSIGHTS_URL =
   (typeof window !== 'undefined' && window.BACKEND_AI_INSIGHTS_URL) ||
   DEFAULT_BACKEND_URL;
+let AI_FREE_LIMIT = 3;
 
 async function loadAdminAIConfig() {
-  // Prefer an explicit window override (useful for testing).
-  // Never load secrets or old backend URLs from Firestore.
-  const override =
-    typeof window !== 'undefined' && window.BACKEND_AI_INSIGHTS_URL
-      ? String(window.BACKEND_AI_INSIGHTS_URL).trim()
-      : '';
-  BACKEND_AI_INSIGHTS_URL = (override || DEFAULT_BACKEND_URL).trim();
+  let managedUrlApplied = false;
+  const managementApi =
+    (typeof window !== 'undefined' && window.MJ_MANAGEMENT_API_BASE_URL) ||
+    DEFAULT_MANAGEMENT_API_URL;
+  const user = auth.currentUser;
+  if (user) {
+    try {
+      const response = await fetch(managementApi.replace(/\/$/, '') + '/api/ai/config', {
+        headers: { Authorization: 'Bearer ' + (await user.getIdToken()) },
+      });
+      if (response.ok) {
+        const payload = await response.json();
+        if (payload && payload.ok && payload.data) {
+          const configuredUrl = String(payload.data.aiInsightsBaseUrl || '').trim();
+          if (configuredUrl) {
+            BACKEND_AI_INSIGHTS_URL = configuredUrl;
+            managedUrlApplied = true;
+          }
+          const freeLimit = Number(payload.data.freeUserLimit);
+          if (Number.isInteger(freeLimit) && freeLimit >= 0) AI_FREE_LIMIT = freeLimit;
+          window.__mjAiConfig = payload.data;
+        }
+      } else {
+        console.warn('[MyJournal+ AI] Management AI config unavailable:', response.status);
+      }
+    } catch (error) {
+      console.warn('[MyJournal+ AI] Management AI config request failed:', error.message);
+    }
+  }
+  if (!managedUrlApplied && typeof window !== 'undefined' && window.BACKEND_AI_INSIGHTS_URL) {
+    BACKEND_AI_INSIGHTS_URL =
+      String(window.BACKEND_AI_INSIGHTS_URL).trim() || DEFAULT_BACKEND_URL;
+  }
+  if (!BACKEND_AI_INSIGHTS_URL) BACKEND_AI_INSIGHTS_URL = DEFAULT_BACKEND_URL;
   console.info('[MyJournal+ AI] Backend endpoint:', BACKEND_AI_INSIGHTS_URL);
 }
 
@@ -90,7 +115,7 @@ function mapAiErrorMessage(code, serverMessage) {
     authentication_required: 'Your session needs refreshing. Please sign in again.',
     invalid_session: 'Your session needs refreshing. Please sign in again.',
     premium_required: serverMessage || 'AI Insights requires an active Premium subscription.',
-    free_allowance_exhausted: serverMessage || 'You have used all 3 free AI insights. Upgrade to Premium for unlimited access.',
+    free_allowance_exhausted: serverMessage || 'You have used all 3 free AI insights. Upgrade to Premium for expanded daily access.',
     free_limit_reached: serverMessage || 'You have used all free AI insights. Upgrade to Premium to continue.',
     rate_limit_exceeded: 'MyJournal+ AI is experiencing unusually high demand. Please try again in about a minute.',
     provider_busy: 'MyJournal+ AI is experiencing unusually high demand. Please try again later.',
@@ -362,8 +387,8 @@ async function ensurePremiumAccessOrRedirect() /* free users always reach the AP
           const ev = window.MJEntitlement.evaluateEntitlement(data || {});
           premiumActive = !!ev.entitled;
         }
-        const freeUsed = Number(data.aiFreeUsed || data.aiFreeUsageCount || 0) || 0;
-        const freeLimit = 3;
+        const freeUsed = Number(data.aiFreeUsed || data.aiFreeUsedCount || data.aiFreeUsageCount || 0) || 0;
+        const freeLimit = AI_FREE_LIMIT;
         window.__mjAiAccess = {
           premium: premiumActive,
           freeUsed: freeUsed,
@@ -387,7 +412,7 @@ async function ensurePremiumAccessOrRedirect() /* free users always reach the AP
 
 
 function showUpgradeOnFreeExhausted(msg) {
-  showSimpleDialog(msg || 'You have used all 3 free AI insights. Upgrade to Premium for unlimited access.', {
+  showSimpleDialog(msg || 'You have used all 3 free AI insights. Upgrade to Premium for expanded daily access.', {
     buttons: [
       { text: 'Upgrade', class: 'btn primary', onClick: () => { window.location.href = 'payment.html'; } },
       { text: 'OK', class: 'btn', onClick: () => {} },
@@ -835,7 +860,7 @@ document.querySelectorAll('.faq-item').forEach((item) => {
       aiContainer.innerHTML = `<div class="ai-premium-gate" style="padding:28px;max-width:520px;margin:40px auto;text-align:center">
         <div style="font-size:2.5rem;margin-bottom:12px">🔐</div>
         <h2 style="margin:0 0 8px">Sign in required</h2>
-        <p style="color:var(--muted,rgba(255,255,255,.6));line-height:1.6">Sign in to use AI Insights. Free accounts include 3 insights; Premium is unlimited.</p>
+        <p style="color:var(--muted,rgba(255,255,255,.6));line-height:1.6">Sign in to use AI Insights. Free accounts include ${AI_FREE_LIMIT} requests; Premium has a daily request allowance.</p>
         <p style="margin-top:18px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
           <a href="login.html" class="btn primary" style="text-decoration:none;padding:10px 18px;border-radius:12px;background:linear-gradient(90deg,#7b6cff,#4dd3ff);color:#041025;font-weight:700">Sign in</a>
           <a href="home.html" class="btn" style="text-decoration:none;padding:10px 18px;border-radius:12px;background:rgba(255,255,255,.08);color:#fff">Back</a>

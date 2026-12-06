@@ -1001,11 +1001,15 @@
         const el = $(id);
         if (el) el.textContent = v != null ? v : "—";
       };
-      set("#aiTotalReq", usage.totalRequestsFromUserCounters);
+      set("#aiTotalReq", (usage.logStats && usage.logStats.total) || usage.totalRequestsFromUserCounters);
       set("#aiUsers", usage.usersWithAiUsage);
       set("#aiSpend", budget.estimatedSpendUsd != null ? "$" + budget.estimatedSpendUsd : "—");
       set("#aiBudgetPct", budget.utilizationPct != null ? budget.utilizationPct + "%" : "—");
       set("#aiFreeLimit", cfg.freeUserLimit);
+      set("#aiSuccess30d", usage.logStats?.successful ?? "—");
+      set("#aiFailed30d", usage.logStats?.failed ?? "—");
+      set("#aiFree30d", usage.logStats?.freeRequests ?? "—");
+      set("#aiPremium30d", usage.logStats?.premiumRequests ?? "—");
 
       const alerts = d.alerts || [];
       const al = $("#aiAlerts");
@@ -1027,23 +1031,28 @@
           : "<span class=\"muted\">No budget threshold alerts</span>";
       }
 
-      if ($("#aiBudgetMonthly")) $("#aiBudgetMonthly").value = cfg.monthlyBudgetUsd != null ? cfg.monthlyBudgetUsd : "";
-      if ($("#aiBudgetDaily")) $("#aiBudgetDaily").value = cfg.dailySpendThresholdUsd != null ? cfg.dailySpendThresholdUsd : "";
-      if ($("#aiFreeLimitInput")) $("#aiFreeLimitInput").value = cfg.freeUserLimit != null ? cfg.freeUserLimit : "";
-      if ($("#aiPremDaily")) $("#aiPremDaily").value = cfg.premiumUserDailyLimit != null ? cfg.premiumUserDailyLimit : "";
-      if ($("#aiEmergency")) $("#aiEmergency").value = cfg.emergencyRestrict ? "true" : "false";
-
-      // Load full budget for URL
-      try {
-        const b = await api("/api/admin/ai/budget");
-        if (b.data && $("#aiBaseUrl")) $("#aiBaseUrl").value = b.data.aiInsightsBaseUrl || "";
-        if ($("#aiConfigMeta"))
-          $("#aiConfigMeta").textContent =
-            "Updated " +
-            (b.data && b.data.updatedAt ? b.data.updatedAt : "—") +
-            " · free allowance note: " +
-            (d.freeAllowanceNote || "");
-      } catch (_) {}
+      const b = await api("/api/admin/ai/budget");
+      const settings = b.data || {};
+      if ($("#aiBudgetMonthly")) $("#aiBudgetMonthly").value = settings.monthlyBudgetUsd ?? "";
+      if ($("#aiBudgetDaily")) $("#aiBudgetDaily").value = settings.dailySpendThresholdUsd ?? "";
+      if ($("#aiFreeLimitInput")) $("#aiFreeLimitInput").value = settings.freeUserLimit ?? "";
+      if ($("#aiPremDaily")) $("#aiPremDaily").value = settings.premiumUserDailyLimit ?? "";
+      if ($("#aiRatePerMinute")) $("#aiRatePerMinute").value = settings.rateLimitPerMinute ?? 8;
+      if ($("#aiInputPrice")) $("#aiInputPrice").value = settings.tokenPricing?.inputPer1k ?? "";
+      if ($("#aiOutputPrice")) $("#aiOutputPrice").value = settings.tokenPricing?.outputPer1k ?? "";
+      if ($("#aiAvgTokens")) $("#aiAvgTokens").value = settings.tokenPricing?.avgTokensPerRequest ?? "";
+      if ($("#aiWarningThresholds"))
+        $("#aiWarningThresholds").value = (settings.warningThresholds || []).join(", ");
+      if ($("#aiFeatureEnabled")) $("#aiFeatureEnabled").value = settings.featureEnabled === false ? "false" : "true";
+      if ($("#aiEmergency")) $("#aiEmergency").value = settings.emergencyRestrict ? "true" : "false";
+      if ($("#aiBaseUrl")) $("#aiBaseUrl").value = settings.aiInsightsBaseUrl || "";
+      if ($("#aiConfigMeta"))
+        $("#aiConfigMeta").textContent =
+          "Updated " +
+          (settings.updatedAt || "—") +
+          " · free allowance: " +
+          (d.freeAllowanceNote || "") +
+          " Zero budget values disable their spend cap.";
 
       const top = usage.topUsers || [];
       const tb = $("#aiTopUsers");
@@ -1106,15 +1115,45 @@
   const saveAiBudgetBtn = $("#saveAiBudgetBtn");
   if (saveAiBudgetBtn)
     saveAiBudgetBtn.addEventListener("click", async function () {
+      const thresholds = ($("#aiWarningThresholds").value || "")
+        .split(",")
+        .map(function (value) { return Number(value.trim()); })
+        .filter(Number.isFinite);
+      if (thresholds.length !== ($("#aiWarningThresholds").value || "").split(",").filter(function (value) { return value.trim(); }).length) {
+        toast("Enter comma-separated numeric warning thresholds.");
+        return;
+      }
       const payload = {
         monthlyBudgetUsd: Number($("#aiBudgetMonthly").value),
         dailySpendThresholdUsd: Number($("#aiBudgetDaily").value),
         freeUserLimit: parseInt($("#aiFreeLimitInput").value, 10),
         premiumUserDailyLimit: parseInt($("#aiPremDaily").value, 10),
+        rateLimitPerMinute: parseInt($("#aiRatePerMinute").value, 10),
+        tokenPricing: {
+          inputPer1k: Number($("#aiInputPrice").value),
+          outputPer1k: Number($("#aiOutputPrice").value),
+          avgTokensPerRequest: Number($("#aiAvgTokens").value),
+        },
+        warningThresholds: thresholds,
         emergencyRestrict: $("#aiEmergency").value === "true",
+        featureEnabled: $("#aiFeatureEnabled").value === "true",
         aiInsightsBaseUrl: ($("#aiBaseUrl").value || "").trim(),
         reason: "admin_dashboard",
       };
+      const numericValues = [
+        payload.monthlyBudgetUsd,
+        payload.dailySpendThresholdUsd,
+        payload.freeUserLimit,
+        payload.premiumUserDailyLimit,
+        payload.rateLimitPerMinute,
+        payload.tokenPricing.inputPer1k,
+        payload.tokenPricing.outputPer1k,
+        payload.tokenPricing.avgTokensPerRequest,
+      ];
+      if (!numericValues.every(Number.isFinite) || !thresholds.length) {
+        toast("Complete all AI limits, pricing, and warning threshold fields with valid numbers.");
+        return;
+      }
       try {
         await api("/api/admin/ai/budget", {
           method: "PATCH",

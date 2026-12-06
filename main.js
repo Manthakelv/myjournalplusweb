@@ -23,6 +23,7 @@ let messaging = null;
 try { messaging = firebase.messaging(); } catch (e) { messaging = null; }
 
 window.BACKEND_AI_INSIGHTS_URL = BACKEND_AI_INSIGHTS_URL;
+window.MJ_MANAGEMENT_API_BASE_URL = window.MJ_MANAGEMENT_API_BASE_URL || "https://myjournalplus-management.vercel.app";
 
 // ===========================
 // INSTANT THEME (no flash on navigation)

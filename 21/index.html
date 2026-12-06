@@ -250,6 +250,10 @@
             <div class="kpi"><div class="label">Est. spend (USD)</div><div class="value" id="aiSpend">—</div></div>
             <div class="kpi"><div class="label">Budget used</div><div class="value" id="aiBudgetPct">—</div></div>
             <div class="kpi"><div class="label">Free limit</div><div class="value" id="aiFreeLimit">—</div></div>
+            <div class="kpi"><div class="label">Successful (30 days)</div><div class="value" id="aiSuccess30d">—</div></div>
+            <div class="kpi"><div class="label">Failed (30 days)</div><div class="value" id="aiFailed30d">—</div></div>
+            <div class="kpi"><div class="label">Free requests (30 days)</div><div class="value" id="aiFree30d">—</div></div>
+            <div class="kpi"><div class="label">Premium requests (30 days)</div><div class="value" id="aiPremium30d">—</div></div>
             <div class="kpi"><div class="label">Backend</div><div class="value" id="aiHealth" style="font-size:1rem">—</div></div>
           </div>
           <div class="card">
@@ -265,14 +269,35 @@
               <div class="field"><label>Daily spend threshold (USD)</label>
                 <input id="aiBudgetDaily" type="number" min="0" step="0.1" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)" />
               </div>
-              <div class="field"><label>Free-user insight limit</label>
+              <div class="field"><label>Free-user AI request limit</label>
                 <input id="aiFreeLimitInput" type="number" min="0" step="1" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)" />
               </div>
               <div class="field"><label>Premium daily limit</label>
                 <input id="aiPremDaily" type="number" min="0" step="1" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)" />
               </div>
+              <div class="field"><label>AI requests per minute (per user)</label>
+                <input id="aiRatePerMinute" type="number" min="1" step="1" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)" />
+              </div>
+              <div class="field"><label>Input cost per 1K tokens (USD)</label>
+                <input id="aiInputPrice" type="number" min="0" step="0.000001" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)" />
+              </div>
+              <div class="field"><label>Output cost per 1K tokens (USD)</label>
+                <input id="aiOutputPrice" type="number" min="0" step="0.000001" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)" />
+              </div>
+              <div class="field"><label>Estimated total tokens per request</label>
+                <input id="aiAvgTokens" type="number" min="1" step="1" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)" />
+              </div>
+              <div class="field"><label>Budget alert thresholds (%)</label>
+                <input id="aiWarningThresholds" type="text" placeholder="50, 75, 90, 100" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)" />
+              </div>
               <div class="field"><label>AI Insights base URL</label>
                 <input id="aiBaseUrl" type="url" placeholder="https://…" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)" />
+              </div>
+              <div class="field"><label>AI feature access</label>
+                <select id="aiFeatureEnabled" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)">
+                  <option value="true">Enabled</option>
+                  <option value="false">Disabled</option>
+                </select>
               </div>
               <div class="field"><label>Emergency restrict</label>
                 <select id="aiEmergency" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text)">
@@ -285,7 +310,7 @@
               <button class="btn btn-primary" id="saveAiBudgetBtn" style="width:auto">Save budget config</button>
               <button class="btn btn-ghost" id="testAiHealthBtn" style="width:auto">Test backend health</button>
             </div>
-            <p class="muted" id="aiConfigMeta" style="font-size:12px;margin-top:8px"></p>
+            <p class="muted" id="aiConfigMeta" style="font-size:12px;margin-top:8px">Zero budget disables spending caps; token prices estimate usage costs.</p>
           </div>
           <div class="card">
             <h3>Top AI users</h3>
