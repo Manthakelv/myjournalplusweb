@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1020" />
+  <meta name="robots" content="noindex,nofollow" />
+  <title>MyJournal+ Mail</title>
+  <link rel="stylesheet" href="assets/css/mail.css" />
+  <!-- Firebase compat (same project as main MyJournal+ site) -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-auth-compat.js"></script>
+  <script>
+    // Minimal init so auth module can use firebase.auth()
+    // Full config is also in assets/js/config.js for the module
+    firebase.initializeApp({
+      apiKey: "AIzaSyAtzbIZvFLQM65QhOwph0PFpO9vOYcYUdE",
+      authDomain: "myjournal-plus.firebaseapp.com",
+      projectId: "myjournal-plus",
+      storageBucket: "myjournal-plus.firebasestorage.app",
+      messagingSenderId: "288260274583",
+      appId: "1:288260274583:web:9c40aafed9ab9fa30e6cd2"
+    });
+  </script>
+</head>
+<body>
+  <!-- Login -->
+  <div id="loginPage" class="login-page" hidden>
+    <div class="login-card">
+      <div class="brand">MyJournal<span>+</span> Mail</div>
+      <p class="sub">Secure email management for Celma Tech</p>
+      <form id="loginForm" autocomplete="on">
+        <label for="loginEmail">Email</label>
+        <input id="loginEmail" type="email" required autocomplete="username" placeholder="you@myjournalplus.com" />
+        <label for="loginPassword">Password</label>
+        <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="••••••••" />
+        <div class="login-error" id="loginError"></div>
+        <button type="submit" class="btn btn-primary" id="loginBtn">Sign in</button>
+      </form>
+      <p style="margin-top:18px;font-size:0.8rem;color:var(--text-muted);text-align:center">
+        Use your MyJournal+ admin account. Support: support@myjournalplus.com
+      </p>
+    </div>
+  </div>
+
+  <!-- App shell -->
+  <div id="appShell" class="app-shell" hidden>
+    <header class="topbar">
+      <button type="button" class="btn btn-ghost" id="menuBtn" aria-label="Menu" style="padding:8px 10px">☰</button>
+      <div class="brand">MyJournal<span>+</span> Mail</div>
+      <div class="search">
+        <input type="search" placeholder="Search mail…" disabled title="Search arrives with inbox implementation" />
+      </div>
+      <div class="user">
+        <span id="userRole" style="font-size:0.75rem;opacity:0.8"></span>
+        <span id="userName">—</span>
+        <div class="avatar" id="userAvatar">U</div>
+        <button type="button" class="btn btn-ghost" id="logoutBtn" style="padding:6px 10px;font-size:0.8rem">Sign out</button>
+      </div>
+    </header>
+
+    <aside class="sidebar">
+      <button type="button" class="btn btn-primary" id="composeBtn" style="width:calc(100% - 16px);margin:8px">Compose</button>
+
+      <div class="nav-section">Mail</div>
+      <button type="button" class="nav-item active" data-view="inbox">Inbox</button>
+      <button type="button" class="nav-item" data-view="starred">Starred</button>
+      <button type="button" class="nav-item" data-view="sent">Sent</button>
+      <button type="button" class="nav-item" data-view="drafts">Drafts</button>
+      <button type="button" class="nav-item" data-view="archive">Archive</button>
+      <button type="button" class="nav-item" data-view="spam">Spam</button>
+      <button type="button" class="nav-item" data-view="trash">Trash</button>
+
+      <div class="nav-section">Work</div>
+      <button type="button" class="nav-item" data-view="contacts">Contacts</button>
+      <button type="button" class="nav-item" data-view="campaigns">Campaigns</button>
+      <button type="button" class="nav-item" data-view="templates">Templates</button>
+      <button type="button" class="nav-item" data-view="mailboxes">Mailboxes</button>
+
+      <div class="nav-section">System</div>
+      <button type="button" class="nav-item" data-view="analytics">Analytics</button>
+      <button type="button" class="nav-item" data-view="settings">Settings</button>
+      <button type="button" class="nav-item" data-view="admin">Administration</button>
+    </aside>
+
+    <main class="main">
+      <div class="toolbar">
+        <h1 id="viewTitle">Inbox</h1>
+        <div class="spacer"></div>
+      </div>
+      <div class="content" id="content">
+        <div class="empty-state"><p>Loading…</p></div>
+      </div>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="assets/js/app.js"></script>
+</body>
+</html>
